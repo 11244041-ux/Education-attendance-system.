@@ -54,11 +54,6 @@ function resetWorkspaceUI() {
   }
   for(const form of el('workspace').querySelectorAll('form')) {form.reset();for(const field of form.querySelectorAll('input[type=hidden]'))field.value='';}
   for (const form of document.forms) clearFormErrors(form);
-  for (const toggle of document.querySelectorAll('[data-password]')) {
-    el(toggle.dataset.password).type='password'; toggle.setAttribute('aria-pressed','false');
-    toggle.textContent=toggle.dataset.showLabel;
-    toggle.setAttribute('aria-label',toggle.dataset.showAria);
-  }
 }
 function renderWorkspaceUI() {
   const permitted=workspaceViews.filter(workspaceAllowed);
@@ -271,20 +266,11 @@ for(const form of document.forms) {
   });
   form.addEventListener('submit',event=>{
     for(const field of form.querySelectorAll('input[required]')) {
-      if(field.disabled || field.type!=='text' || field.autocomplete.includes('password') || !field.value || field.value.trim()) continue;
+      if(field.disabled || field.type!=='text' || !field.value || field.value.trim()) continue;
       field.setCustomValidity('Enter a value, not only spaces.');field.dataset.whitespaceError='true';
       event.preventDefault();event.stopImmediatePropagation();field.reportValidity();break;
     }
   },true);
-}
-for(const toggle of document.querySelectorAll('[data-password]')) {
-  toggle.dataset.showAria=toggle.textContent;toggle.dataset.showLabel='Show';toggle.textContent='Show';toggle.setAttribute('aria-label',toggle.dataset.showAria);
-  const input=el(toggle.dataset.password),wrapper=document.createElement('div');wrapper.className='password-field';input.before(wrapper);wrapper.append(input,toggle);
-  toggle.addEventListener('click',()=>{
-    const input=el(toggle.dataset.password),show=input.type==='password';input.type=show ? 'text' : 'password';
-    toggle.textContent=show ? 'Hide' : 'Show';toggle.setAttribute('aria-pressed',String(show));
-    toggle.setAttribute('aria-label',show ? toggle.dataset.showAria.replace(/^Show/,'Hide') : toggle.dataset.showAria);
-  });
 }
 window.addEventListener('beforeunload',event=>{
   if([...workspaceUI.roster.values()].some(row=>row.dirty)){event.preventDefault();event.returnValue='';}

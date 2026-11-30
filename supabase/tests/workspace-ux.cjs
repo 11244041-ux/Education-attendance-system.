@@ -11,7 +11,7 @@ const fs=require('node:fs');
  async function pageFor(role='teacher',width=1440,height=1000){
   const page=await browser.newPage({viewport:{width,height}});page.on('pageerror',error=>errors.push(error.message));
   const fixture=await installUXFixture(page,role);await page.goto(baseURL);
-  await page.fill('#email','fictional@example.test');await page.fill('#password','Fictional-password');await page.click('#login-submit');
+  await page.evaluate(() => window.educationPortal.setSession({ access_token: 'fictional-token', expires_in: 3600 }));
   await page.locator('#load-message').filter({hasText:'Saved records loaded.'}).waitFor();
   return {page,fixture};
  }
@@ -119,13 +119,12 @@ const fs=require('node:fs');
    await page.waitForFunction(()=>document.querySelector('#data-fields').disabled);
    const deadline=Date.now()+5000;while(!fixture.release&&Date.now()<deadline)await new Promise(resolve=>setTimeout(resolve,10));
    assert.equal(typeof fixture.release,'function');
-   await page.click('#sign-out');fixture.release();await page.locator('#login-section').waitFor();
+   await page.click('#sign-out');fixture.release();await page.locator('#portal-entry').waitFor();
    await page.waitForFunction(()=>document.querySelector('#roster-body').rows.length===0);
    assert.equal(fixture.writes.length,1);checks++;
    assert.equal(await page.locator('#roster-body tr').count(),0);checks++;
    assert.equal(await page.evaluate(()=>[...workspaceUI.tables.values()].every(table=>table.rows.length===0)),true);checks++;
-   await page.click('[data-password="password"]');assert.equal(await page.locator('#password').getAttribute('type'),'text');checks++;
-   await page.click('[data-password="password"]');assert.equal(await page.locator('#password').getAttribute('type'),'password');checks++;
+   assert.equal(await page.locator('input[type=password]').count(),0);checks++;
    await page.close();
   }
   assert.deepEqual(errors,[]);checks++;

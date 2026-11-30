@@ -25,7 +25,6 @@ const staffRecord = { id: uid(6), employee_id: employee.id, attendance_date: '20
         const body = request.postDataJSON();
         calls.push(url.pathname);
         const reply = data => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(data) });
-        if (url.pathname === '/auth/v1/token') return reply({ access_token: 'test-access', refresh_token: 'test-refresh', expires_in: 3600 });
         if (url.pathname === '/auth/v1/user') return reply({ id: employee.auth_user_id });
         if (url.pathname === '/auth/v1/logout') return route.fulfill({ status: 204 });
         assert.equal(request.headers().authorization, 'Bearer test-access');
@@ -72,8 +71,8 @@ const staffRecord = { id: uid(6), employee_id: employee.id, attendance_date: '20
       await page.goto('http://127.0.0.1:' + server.address().port);
       assert.equal(await page.locator('#workspace').isVisible(), false); checks++;
       assert.equal(calls.length, 0); checks++;
-      await page.fill('#email', 'fictional@example.test'); await page.fill('#password', 'fictional-password');
-      await page.click('#login-submit');
+      assert.equal(await page.locator('input[type=password]').count(), 0); checks++;
+      await page.evaluate(() => window.educationPortal.setSession({ access_token: 'test-access', expires_in: 3600 }));
       const openView=async name=>page.locator('#workspace-nav button[data-view="'+name+'"]').click();
       if (role === 'unlinked') {
         await page.getByText('Education access has not been approved. Ask your Education administrator for a role.', { exact: true }).waitFor();
@@ -228,7 +227,7 @@ const staffRecord = { id: uid(6), employee_id: employee.id, attendance_date: '20
       }
       assert.equal(calls.some(p => ['/rest/v1/training_sessions', '/rest/v1/attendance_records'].includes(p)), false); checks++;
       await page.click('#sign-out');
-      await page.locator('#login-section').waitFor();
+      await page.locator('#portal-entry').waitFor();
       assert.equal(await page.locator('#staff-records tr').count(), 0); checks++;
       assert.equal(await page.locator('#mark-message').textContent(),''); checks++;
       assert.equal(await page.locator('.auth-backdrop').isVisible(), true); checks++;
@@ -236,7 +235,7 @@ const staffRecord = { id: uid(6), employee_id: employee.id, attendance_date: '20
       assert.deepEqual(errors, []); checks++;
       await page.close();
     }
-    // Exercise the portal handoff and token refresh separately from password login.
+    // Verify rejected handoffs and expired module-session refresh.
     const portalPage = await browser.newPage();
     let refreshed = false;
     await portalPage.route('https://stzxapveaocuzbidpfng.supabase.co/**', async route => {
@@ -267,56 +266,18 @@ const staffRecord = { id: uid(6), employee_id: employee.id, attendance_date: '20
     await portalPage.evaluate(() => window.educationPortal.clearSession());
     assert.equal(await portalPage.locator('#workspace').isVisible(), false); checks++;
     await portalPage.close();
-    const recoveryPage = await browser.newPage();
-    const recoveryCalls = [];
-    let passwordChanged = false;
-    await recoveryPage.route('https://stzxapveaocuzbidpfng.supabase.co/**', async route => {
-      const req = route.request(), url = new URL(req.url());
-      recoveryCalls.push(url.pathname);
-      const reply = (data, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(data) });
-      if (url.pathname === '/auth/v1/recover') {
-        assert.equal(url.searchParams.get('redirect_to'), 'http://127.0.0.1:' + server.address().port + '/');
-        assert.equal(req.postDataJSON().email, 'fictional@example.test');
-        return reply({});
-      }
-      if (url.pathname === '/auth/v1/user') {
-        if (req.headers().authorization !== 'Bearer recovery-token') return reply({ message: 'Invalid session' }, 401);
-        if (req.method() === 'PUT') {
-          assert.equal(req.postDataJSON().password, 'New-fictional-password');
-          passwordChanged = true;
-        }
-        return reply({ id: employee.auth_user_id });
-      }
-      if (url.pathname === '/auth/v1/logout') return route.fulfill({ status: 204 });
-      throw new Error('Recovery must not access database records');
+    const directPage = await browser.newPage();
+    let directAuthRequests = 0;
+    await directPage.route('https://stzxapveaocuzbidpfng.supabase.co/**', route => {
+      directAuthRequests++;
+      return route.abort();
     });
-    const base = 'http://127.0.0.1:' + server.address().port;
-    await recoveryPage.goto(base);
-    await recoveryPage.fill('#email', 'fictional@example.test'); await recoveryPage.click('#forgot-password');
-    await recoveryPage.getByText(/If this email has an account/).waitFor(); checks++;
-    await recoveryPage.goto(base + '/#access_token=recovery-token&refresh_token=secret-refresh&type=recovery');
-    await recoveryPage.getByText('Recovery link verified. Enter your new password.', { exact: true }).waitFor();
-    assert.equal(new URL(recoveryPage.url()).hash, ''); checks++;
-    assert.equal(await recoveryPage.locator('#workspace').isVisible(), false); checks++;
-    await recoveryPage.fill('#new-password', 'New-fictional-password');
-    await recoveryPage.fill('#confirm-password', 'Wrong-password');
-    await recoveryPage.click('#recovery-submit');
-    await recoveryPage.getByText('The passwords do not match.', { exact: true }).waitFor();
-    assert.equal(passwordChanged, false); checks++;
-    await recoveryPage.fill('#confirm-password', 'New-fictional-password');
-    await recoveryPage.click('#recovery-submit');
-    await recoveryPage.getByText('Password updated. Sign in with your new password.', { exact: true }).waitFor();
-    assert.equal(passwordChanged, true); checks++;
-    assert.equal(await recoveryPage.inputValue('#new-password'), ''); checks++;
-    assert.equal(await recoveryPage.evaluate(() => localStorage.length + sessionStorage.length), 0); checks++;
-    assert.equal(recoveryCalls.some(p => p.startsWith('/rest/')), false); checks++;
-    await recoveryPage.goto(base + '/#access_token=expired-token&type=recovery');
-    await recoveryPage.getByText('This recovery link is invalid or expired. Request a new reset email.', { exact: true }).waitFor(); checks++;
-    assert.equal(new URL(recoveryPage.url()).hash, ''); checks++;
-    await recoveryPage.goto(base + '/#error=access_denied&error_code=otp_expired');
-    await recoveryPage.getByText(/This recovery link is expired or unsupported/).waitFor(); checks++;
-    assert.equal(new URL(recoveryPage.url()).hash, ''); checks++;
-    await recoveryPage.close();
+    await directPage.goto('http://127.0.0.1:' + server.address().port + '/#type=recovery&access_token=mock');
+    await directPage.getByText('Manage your account and password through the TCMS Main Portal.').waitFor();
+    assert.equal(new URL(directPage.url()).hash, ''); checks++;
+    assert.equal(await directPage.locator('#workspace').isVisible(), false); checks++;
+    assert.equal(directAuthRequests, 0); checks++;
+    await directPage.close();
     console.log(`${checks} browser checks passed across roles, error states, portal handoff, and token refresh (mocked APIs).`);
   } finally { await browser.close(); await new Promise(resolve => server.close(resolve)); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

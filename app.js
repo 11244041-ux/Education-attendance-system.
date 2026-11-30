@@ -8,7 +8,6 @@ let session = null;
 let generation = 0;
 let refreshPromise = null;
 let busy = false;
-let recoveryToken = null;
 let state = emptyState();
 function emptyState() {
   return { allowed: false, employee: null, roles: [], employees: [], students: [], sessions: [], studentAttendance: [], staffAttendance: [], roleCatalog: [], userRoles: [], roleAudit: [], catalog: {} };
@@ -16,7 +15,7 @@ function emptyState() {
 function message(id, text, error = false) {
   el(id).textContent = text;
   el(id).classList.toggle('error', error);
-  if (['operation-message','login-message','recovery-message'].includes(id)) {
+  if (['operation-message','portal-message'].includes(id)) {
     el(id).setAttribute('role',error ? 'alert' : 'status');el(id).setAttribute('aria-live',error ? 'assertive' : 'polite');
   }
 }
@@ -57,13 +56,12 @@ function clearSession() {
   if (typeof resetWorkspaceUI === 'function') resetWorkspaceUI();
   generation++;
   session = null;
-  recoveryToken = null;
   refreshPromise = null;
   busy = false;
   state = emptyState();
   el('workspace').hidden = true;
-  el('login-section').hidden = false;
-  el('recovery-section').hidden = true;
+  el('portal-entry').hidden = false;
+  message('portal-message', '');
   el('identity').textContent = '';
   for (const id of ['students-body', 'sessions-body', 'student-records', 'staff-records', 'user-roles-body', 'role-audit-body', 'classes-body', 'enrollments-body', 'assessments-body', 'marks-body', 'mark-history-body', 'teacher-locations-body']) el(id).replaceChildren();
   el('data-fields').hidden = true;
@@ -78,7 +76,7 @@ async function accessToken() {
   if (session.expires_at > Date.now() + 60000) return session.access_token;
   if (!session.refresh_token) {
     clearSession();
-    throw new Error('Your portal session expired. Sign in again.');
+    throw new Error('Your session expired. Reopen Education from the TCMS Main Portal.');
   }
   if (!refreshPromise) {
     const epoch = generation;
@@ -94,7 +92,7 @@ async function accessToken() {
       } catch (error) {
         if (epoch === generation) {
           clearSession();
-          message('login-message', 'Your session could not be refreshed. Sign in again.', true);
+          message('portal-message', 'Your session could not be refreshed. Reopen Education from the TCMS Main Portal.', true);
         }
         throw error;
       } finally {
@@ -116,7 +114,7 @@ async function rpc(name, body = {}) {
   } catch (error) {
     if (error.status === 401 && epoch === generation) {
       clearSession();
-      message('login-message', 'Your session was rejected. Sign in again.', true);
+      message('portal-message', 'Your session was rejected. Reopen Education from the TCMS Main Portal.', true);
     }
     throw error;
   }
@@ -132,20 +130,29 @@ async function readAll(resource, domain = false) {
   }
 }
 
-// Called by the trusted portal in the same page, or by the development login.
+// Called by the trusted portal in the same page, after the Portal session handoff.
 // Tokens remain in memory; no localStorage, URL tokens, or cross-window messages.
 async function setSession(tokens) {
   clearSession();
   const epoch = generation;
   if (!tokens?.access_token) throw new Error('A signed-in portal session is required.');
-  const user = await transport('/auth/v1/user', { token: tokens.access_token });
+  let user;
+  try {
+    user = await transport('/auth/v1/user', { token: tokens.access_token });
+    if (!user?.id) throw new Error('The session did not identify a user.');
+  } catch (error) {
+    if (epoch === generation) {
+      message('portal-message', 'Education could not verify your session. Reopen Education from the TCMS Main Portal.', true);
+    }
+    throw error;
+  }
   if (epoch !== generation) return;
   session = {
     access_token: tokens.access_token, refresh_token: tokens.refresh_token,
     expires_at: tokens.expires_at ? tokens.expires_at * 1000 : Date.now() + (tokens.expires_in || 300) * 1000,
     user
   };
-  el('login-section').hidden = true;
+  el('portal-entry').hidden = true;
   el('workspace').hidden = false;
   document.body.classList.remove('auth-view');
   await loadData();
@@ -403,116 +410,29 @@ for (const button of document.querySelectorAll('[data-cancel]')) button.addEvent
 });
 el('session-filter').addEventListener('change', renderAttendance);
 el('refresh').addEventListener('click', () => typeof refreshWorkspace === 'function' ? refreshWorkspace() : loadData());
-el('login-form').addEventListener('submit', async event => {
-  event.preventDefault();
-  const epoch = generation;
-  el('login-submit').disabled = true;
-  message('login-message', 'Signing in…');
-  try {
-    const data = await transport('/auth/v1/token?grant_type=password', {
-      method: 'POST', body: { email: el('email').value.trim(), password: el('password').value }
-    });
-    el('password').value = '';
-    if (epoch !== generation) return;
-    await setSession(data);
-  } catch (error) {
-    message('login-message', error.message, true);
-  } finally { el('password').value = ''; el('login-submit').disabled = false; }
-});
 async function signOut() {
   const token = session?.access_token;
   clearSession();
-  message('login-message', 'Signed out of this module.');
+  message('portal-message', 'Signed out of this module.');
   if (token) {
     try { await transport('/auth/v1/logout?scope=local', { method: 'POST', token }); }
-    catch { message('login-message', 'Local data cleared. Server sign-out could not be confirmed; sign out through the portal too.', true); }
+    catch { message('portal-message', 'Local data cleared. Server sign-out could not be confirmed; sign out through the portal too.', true); }
   }
 }
 el('sign-out').addEventListener('click', signOut);
 window.educationPortal = Object.freeze({ setSession, signOut, clearSession,
   getAccess: () => rpc('education_get_access') });
 
-el('forgot-password').addEventListener('click', async () => {
-  if (!el('email').reportValidity()) return;
-  el('forgot-password').disabled = true;
-  message('login-message', 'Requesting a password reset email…');
-  try {
-    // Use the actual deployed page, not Supabase's default localhost redirect.
-    const redirect = location.origin + location.pathname;
-    await transport('/auth/v1/recover?redirect_to=' + encodeURIComponent(redirect), {
-      method: 'POST', body: { email: el('email').value.trim() }
-    });
-    message('login-message', 'If this email has an account, a reset email will arrive. Open the newest link.');
-  } catch (error) {
-    message('login-message', 'Could not request a reset: ' + error.message, true);
-  } finally { el('forgot-password').disabled = false; }
-});
-el('cancel-recovery').addEventListener('click', () => {
-  clearSession();
-  message('login-message', 'Password reset cancelled. Request a new email when you are ready.');
-});
-el('recovery-form').addEventListener('submit', async event => {
-  event.preventDefault();
-  if (!recoveryToken) return;
-  if (el('new-password').value !== el('confirm-password').value) {
-    message('recovery-message', 'The passwords do not match.', true);
-    return;
-  }
-  const epoch = generation, token = recoveryToken;
-  el('recovery-submit').disabled = true;
-  message('recovery-message', 'Updating your password…');
-  try {
-    await transport('/auth/v1/user', {
-      method: 'PUT', token, body: { password: el('new-password').value }
-    });
-    if (epoch !== generation) return;
-    clearSession();
-    message('login-message', 'Password updated. Sign in with your new password.');
-    // Discard the recovery session rather than retaining it as a staff login.
-    try { await transport('/auth/v1/logout?scope=local', { method: 'POST', token }); } catch { /* Local recovery state is already cleared. */ }
-  } catch (error) {
-    if (epoch !== generation) return;
-    if (error.status === 401 || error.status === 403) {
-      clearSession();
-      message('login-message', 'This recovery session expired. Request a new reset email.', true);
-    } else message('recovery-message', 'Could not update password: ' + error.message, true);
-  } finally {
-    el('new-password').value = ''; el('confirm-password').value = '';
-    el('recovery-submit').disabled = false;
-  }
-});
-
-async function handleRecoveryLink() {
-  const hash = new URLSearchParams(location.hash.slice(1));
+// Older recovery emails may still land here. Discard their credentials.
+function discardLegacyAuthCallback() {
   const url = new URL(location.href);
-  if (!hash.has('access_token') && !hash.has('error') && !hash.has('error_code') && !url.searchParams.has('code')) return;
-  // Remove credentials from browser history immediately, before any await.
-  url.hash = ''; url.searchParams.delete('code');
+  const fragment = new URLSearchParams(url.hash.slice(1));
+  if (!url.searchParams.has('code') &&
+      !['access_token', 'refresh_token', 'error', 'error_code'].some(key => fragment.has(key))) return;
+
+  url.searchParams.delete('code');
   history.replaceState(null, '', url.pathname + url.search);
-  clearSession();
-  if (hash.get('type') !== 'recovery' || !hash.get('access_token')) {
-    message('login-message', 'This recovery link is expired or unsupported. Enter your email and request a new reset using Forgot password.', true);
-    return;
-  }
-  const epoch = generation;
-  const token = hash.get('access_token');
-  el('login-section').hidden = true;
-  el('recovery-section').hidden = false;
-  el('recovery-submit').disabled = true;
-  message('recovery-message', 'Checking your recovery link…');
-  try {
-    const user = await transport('/auth/v1/user', { token });
-    if (!user?.id) throw new Error('Invalid recovery session.');
-    if (epoch !== generation) return;
-    recoveryToken = token;
-    message('recovery-message', 'Recovery link verified. Enter your new password.');
-    el('new-password').focus();
-  } catch {
-    if (epoch === generation) {
-      clearSession();
-      message('login-message', 'This recovery link is invalid or expired. Request a new reset email.', true);
-    }
-  } finally { if (epoch === generation) el('recovery-submit').disabled = false; }
+  if (!session) message('portal-message', 'Manage your account and password through the TCMS Main Portal.');
 }
-handleRecoveryLink();
-window.addEventListener('hashchange', handleRecoveryLink);
+discardLegacyAuthCallback();
+window.addEventListener('hashchange', discardLegacyAuthCallback);

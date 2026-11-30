@@ -18,21 +18,23 @@ const { startStaticServer } = require('./static-server.cjs');
     ]) {
       const page = await browser.newPage({ viewport: { width, height } });
       const failures = [];
+      let requests = 0;
       page.on('pageerror', error => failures.push(error.message));
       page.on('response', response => { if (response.status() >= 400) failures.push(response.url()); });
-      await page.route('https://stzxapveaocuzbidpfng.supabase.co/**', route => route.fulfill({ status: 200,
-        contentType: 'application/json', body: JSON.stringify({ id: 'fictional-user' }) }));
+      await page.route('https://stzxapveaocuzbidpfng.supabase.co/**', route => {
+        requests++;
+        return route.abort();
+      });
       await page.goto(baseURL);
       await page.locator('.auth-backdrop img').evaluate(image => image.decode());
       const layout = await page.evaluate(() => {
-        const image = document.querySelector('.auth-backdrop img'), card = document.querySelector('#login-section');
+        const image = document.querySelector('.auth-backdrop img'), card = document.querySelector('#portal-entry');
         const backdrop = image.getBoundingClientRect(), rect = card.getBoundingClientRect();
         const style = getComputedStyle(image);
         return { width: innerWidth, height: innerHeight, scrollWidth: document.documentElement.scrollWidth,
           card: { x: rect.x, y: rect.y, width: rect.width, right: rect.right },
           background: { x: backdrop.x, y: backdrop.y, width: backdrop.width, height: backdrop.height },
-          fit: style.objectFit, position: style.objectPosition, source: image.currentSrc,
-          inputFont: getComputedStyle(document.querySelector('#email')).fontSize };
+          fit: style.objectFit, position: style.objectPosition, source: image.currentSrc };
       });
       assert.equal(layout.scrollWidth, width, name + ': horizontal overflow'); checks++;
       assert.equal(layout.fit, 'cover'); checks++;
@@ -40,35 +42,12 @@ const { startStaticServer } = require('./static-server.cjs');
       assert.equal(layout.background.width, width); assert.ok(layout.background.height >= height); checks++;
       assert.ok(layout.card.x >= 16 && layout.card.right <= width - 16); checks++;
       assert.ok(layout.source.endsWith('.avif')); checks++;
-      assert.equal(layout.inputFont, '16px'); checks++;
       if (width > 700 && !(width <= 950 && height <= 500)) { assert.ok(layout.card.x + layout.card.width / 2 > width * .6); checks++; }
       else { assert.ok(Math.abs(layout.card.x + layout.card.width / 2 - width / 2) < 1); checks++; }
-      // Browser validation still blocks an empty sign-in form.
-      assert.equal(await page.locator('#login-form').evaluate(form => form.checkValidity()), false); checks++;
+      assert.equal(await page.locator('input').count(), await page.locator('#workspace input').count()); checks++;
+      assert.equal(await page.locator('#workspace').isVisible(), false); checks++;
+      assert.equal(requests, 0); checks++;
       if (screenshots) await page.screenshot({ path: screenshots + '/' + name + '.png', fullPage: true });
-      // Simulate reduced available height while a mobile keyboard is open.
-      if (name === 'mobile') {
-        await page.fill('#email', 'fictional@example.test');
-        await page.setViewportSize({ width, height: 360 });
-        await page.locator('#password').focus();
-        await page.locator('#login-submit').scrollIntoViewIfNeeded();
-        const button = await page.locator('#login-submit').boundingBox();
-        assert.ok(button.y >= 0 && button.y + button.height <= 360); checks++;
-        const backgroundAfterScroll = await page.locator('.auth-backdrop img').boundingBox();
-        assert.equal(backgroundAfterScroll.y, 0);
-        assert.ok(backgroundAfterScroll.height >= 360); checks++;
-        assert.equal(await page.locator('#password').inputValue(), ''); checks++;
-        await page.fill('#password', 'Fictional-password');
-        assert.equal(await page.locator('#login-form').evaluate(form => form.checkValidity()), true); checks++;
-        if (screenshots) await page.screenshot({ path: screenshots + '/mobile-keyboard.png', fullPage: true });
-      }
-      // Recovery uses the same readable card and scrolls on short viewports.
-      await page.goto(baseURL + '/#access_token=mock-recovery&type=recovery');
-      await page.getByText('Recovery link verified. Enter your new password.', { exact: true }).waitFor();
-      await page.locator('#recovery-submit').scrollIntoViewIfNeeded();
-      assert.equal(await page.locator('#recovery-section').isVisible(), true); checks++;
-      assert.equal(await page.locator('#login-section').isVisible(), false); checks++;
-      if (screenshots && name === 'mobile') await page.screenshot({ path: screenshots + '/mobile-recovery.png', fullPage: true });
       assert.deepEqual(failures, []); checks++;
       await page.close();
     }
@@ -79,6 +58,6 @@ const { startStaticServer } = require('./static-server.cjs');
     await page.locator('.auth-backdrop img').evaluate(image => image.decode());
     assert.match(await page.locator('.auth-backdrop img').evaluate(image => image.currentSrc), /\.webp$/); checks++;
     await page.close();
-    console.log(`${checks} responsive login checks passed across 8 viewports, reduced keyboard height, recovery, and WebP fallback.`);
+    console.log(`${checks} responsive Portal-entry checks passed across 8 viewports and WebP fallback.`);
   } finally { await browser.close(); await new Promise(resolve => server.close(resolve)); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -1,6 +1,6 @@
 # TCMS — Education and Vocational Training
 
-Module 02 of the Tzu Chi Mozambique System. Manage student profiles, class sessions, and student/staff attendance using module-local Supabase Auth and Education-specific roles while the separate-project Portal identity contract is being agreed.
+Module 02 of the Tzu Chi Mozambique System. Manage student profiles, class sessions, and student/staff attendance using Education-specific roles and a module-valid session supplied through a trusted Portal handoff.
 
 **Status:** the owner reports applying migrations 001–004, and read-only checks confirmed the access/catalog RPCs exist and reject anonymous execution. The workspace UX release is frontend-only and needs no new SQL. Hosted acceptance testing and the separate-project Portal identity contract remain pending. See [UI/UX release notes](docs/UI_UX_UPDATE.md), [catalog upgrade](supabase/CATALOG_UPGRADE.md), and [earlier access upgrade](supabase/TCMS_UPGRADE.md).
 
@@ -14,7 +14,7 @@ From this repository's root:
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open the local server in a browser. Use an existing module Supabase Auth account with an approved Education role, then check for “Saved records loaded.” An employee profile alone no longer grants entry. If the port is occupied, select another port. Apply migrations and assign roles using [TCMS upgrade steps](supabase/TCMS_UPGRADE.md).
+Open the local server in a browser. A direct visit displays instructions to open Education from the Main Portal. Use the mocked browser suites to test the handoff locally. An employee profile alone no longer grants entry. If the port is occupied, select another port. Apply migrations and assign roles using [TCMS upgrade steps](supabase/TCMS_UPGRADE.md).
 
 ## Architecture
 
@@ -30,23 +30,13 @@ Existing records are preserved. Administrators explicitly classify older student
 
 ## Workspace usability
 
-The signed-in interface has a role-based dashboard and separate Students, Classes, Enrollment, Sessions, Attendance, Assessments, Staff/My attendance, and Administration views. Tables support search, selected location/status filters, ten-row pagination, counts and empty states. The class attendance register saves changed students through existing authorized RPCs and shows individual outcomes. Refresh resolves unconfirmed saves before retry; sign-out clears drafts and stops subsequent writes. Login/recovery keep the supplied illustration and add accessible show/hide password controls.
+The signed-in interface has a role-based dashboard and separate Students, Classes, Enrollment, Sessions, Attendance, Assessments, Staff/My attendance, and Administration views. Tables support search, selected location/status filters, ten-row pagination, counts and empty states. The class attendance register saves changed students through existing authorized RPCs and shows individual outcomes. Refresh resolves unconfirmed saves before retry; sign-out clears drafts and stops subsequent writes. The Portal entry screen retains the supplied illustration.
 
 73 new stateful UX checks and 37 automated axe WCAG A/AA scans passed. Full legal compliance and WCAG conformance are not established by automated checks; see [scope, commands, and remaining reviews](docs/UI_UX_UPDATE.md).
 
-## Illustrated sign-in screen
+## Portal entry screen
 
-Login and password recovery use the supplied Mozambique learning illustration as a full-screen, proportional cover image. Desktop forms sit on the right over the courtyard in a softly translucent warm-neutral card; mobile forms are centered and scroll on short screens. The illustration is hidden after sign-in and restored on sign-out. Authentication, validation, role gates, and navigation are unchanged.
-
-The local `assets/` directory contains responsive AVIF and WebP variants. The full-resolution AVIF is about 196 KB, approximately 93% smaller than the supplied PNG. See [image details](assets/README.md). Deploy these assets with index.html, styles.css, app.js, catalog.js, and workspace.js.
-
-Responsive verification covers desktop, laptop, ultrawide, tablet portrait/landscape, mobile portrait/landscape, a 320 px small screen, reduced keyboard-height simulation, recovery, and WebP fallback:
-
-```sh
-node supabase/tests/login-layout.cjs
-```
-
-101 responsive checks passed. Physical-device keyboard and Safari behavior still need manual testing; automated viewport reduction does not open a real software keyboard.
+Education has no password sign-in or recovery form. The illustrated entry screen directs users to the Main Portal. Its responsive presentation is covered by `node supabase/tests/login-layout.cjs`.
 
 ## Roles and workflows
 
@@ -61,7 +51,7 @@ node supabase/tests/login-layout.cjs
 
 ## General portal integration
 
-Portal owns identity, account creation, passwords, status, and canonical personal information; Education owns module permissions. The built-in email/password and recovery screens currently use the module project’s local Auth accounts. Fernando’s updated architecture uses a separate Portal project: its identity-verification and account-mapping contract is pending. A Portal token must not be assumed valid in this project, and accounts must not be merged by matching email. Invitations and MFA belong to Portal. The adapter below currently accepts a session valid in this module project, after all deferred scripts have loaded. Cross-project exchange is not implemented:
+Portal owns identity, account creation, passwords, status, and canonical personal information; Education owns module permissions. The Education workspace requires a trusted handoff. The existing adapter verifies the supplied session with the module project. Fernando’s updated architecture uses a separate Portal project: its identity-verification and account-mapping contract is pending. A Portal token must not be assumed valid in this project, and accounts must not be merged by matching email. Invitations and MFA belong to Portal. The adapter below currently accepts a session valid in this module project, after all deferred scripts have loaded. Cross-project exchange is not implemented:
 
 ```js
 await window.educationPortal.setSession(portalSupabaseSession);
@@ -70,13 +60,7 @@ const { allowed, roles } = await window.educationPortal.getAccess();
 
 Pass the standard Supabase session object (`access_token`, `refresh_token`, `expires_at` in Unix seconds). The module verifies the user, checks approval, and refreshes expiring tokens. Calls carry that user's access token; repeated session changes clear prior data and ignore stale responses. Portal can use `education_get_access` with its own authenticated client to enable/disable its Education card; other modules' access remains unchanged. The actual Portal code is not in this repository.
 
-Tokens remain in memory; reloading the page requires portal handoff or another sign-in. No tokens are stored in browser storage or accepted from cross-window messages. Password recovery is the sole supported URL-token callback: the fragment is removed immediately from history, verified with Auth, and used only to update the account password. The portal should supply normal sessions only through trusted same-page code, never an arbitrary message handler. Portal-wide sign-out should call `window.educationPortal.clearSession()` to remove module data; the module's Sign out button additionally requests local Supabase session revocation. Do not log or paste session objects into chat.
-
-## Password recovery on GitHub Pages
-
-In Supabase **Authentication → URL Configuration**, set the Site URL to the exact deployed page URL (normally `https://11244041-ux.github.io/Education-attendance-system./`) and add that same URL, including the repository path and trailing slash, to Redirect URLs. Use the URL shown by GitHub **Settings → Pages** if a custom domain or another path is configured. Do not leave localhost as the production Site URL. For a shared portal, coordinate the project-wide Site URL with its owner; add this module's exact callback URL to Redirect URLs without replacing other departments' entries.
-
-After the updated GitHub Pages deployment completes, enter the account email and click **Forgot password?** on the webpage. This sends a recovery request with the current page as `redirect_to`. Open the newest email link, set and confirm a new password, then sign in. Existing account IDs, employee profiles, and role links remain unchanged. Passwords must be at least eight characters and satisfy any stronger project policy. Supabase email configuration, delivery limits, and any custom email templates must support its standard recovery link with the requested redirect. The page supports standard implicit recovery fragments; PKCE `code` links require the portal's own matching flow or a fresh reset requested through this page. Never share recovery links or screenshots containing their tokens.
+Tokens remain in memory; reloading the page requires a new Portal handoff. No tokens are stored in browser storage or accepted from cross-window messages. Legacy recovery callbacks are discarded. The portal should supply normal sessions only through trusted same-page code, never an arbitrary message handler. Portal-wide sign-out should call `window.educationPortal.clearSession()` to remove module data; the module's Sign out button additionally requests local Supabase session revocation. Do not log or paste session objects into chat.
 
 Restricted development environments need outbound HTTPS access to `stzxapveaocuzbidpfng.supabase.co`. A proxy CONNECT 403 indicates a network restriction before reaching Supabase. Errors returned by Supabase itself require checking its configuration and policies separately.
 
@@ -89,7 +73,7 @@ The meeting record calls for centralized Portal personal information. Existing E
 The user reports applying migrations 001–003, testing own-profile isolation, and assigning test administrator/teacher roles. Read-only checks confirmed the earlier tables deny anonymous access and the migration-003 access RPC now exists and denies anonymous execution. The migrations were run by the user, not this agent. Full Portal acceptance tests still need the Portal owner and real test sessions.
 
 - 34 historical migration-002 database checks and 83 current TCMS RPC/database checks passed with simulated Supabase Auth identities.
-- 128 browser checks passed with mocked APIs, including role grants/revocation review, audit display, RPC-only requests, access gating, attendance/profile workflows, portal handoff, token refresh, password recovery, and illustrated-auth/workspace transitions.
+- The prior release passed 128 browser checks with mocked APIs, including role grants/revocation review, audit display, RPC-only requests, access gating, attendance/profile workflows, portal handoff, token refresh, password recovery, and illustrated-auth/workspace transitions.
 - These tests do not establish authenticated behavior in the hosted project. No real employee credentials were used and no hosted records were changed.
 - Refresh still downloads all permitted records before filtering locally; larger deployments should add server-side filtering/pagination.
 - Portal embedding, real Auth-token lifecycle, and hosted allowed/denied requests require end-to-end acceptance tests.

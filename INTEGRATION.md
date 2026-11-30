@@ -1,5 +1,8 @@
 # TCMS Education integration handoff
 
+**Portal-only frontend update:** Education now opens through the existing trusted same-page session adapter. The standalone password and recovery UI has been removed. The approved cross-project session exchange, identity mapping and production cutover are Pending. References below to standalone sign-in describe the prior release.
+
+
 This repository is **Module 02: Education and Vocational Training** in the Tzu Chi Mozambique System. The uploaded 2026-10-21 meeting record establishes its relationship to Portal and the other three business modules.
 
 ## Current implementation

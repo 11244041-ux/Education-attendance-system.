@@ -1,5 +1,8 @@
 # SDS — TCMS Module 02: Education and Vocational Training
 
+**Portal-only frontend update:** Education now opens through the existing trusted same-page session adapter. The standalone password and recovery UI has been removed. The approved cross-project session exchange, identity mapping and production cutover are Pending. References below to standalone sign-in describe the prior release.
+
+
 Version: 0.2 draft · 2026-10-28
 
 Migration 004 extends this baseline with location-scoped classes, enrollment and 0–20 assessments. Its detailed design and deployment contract are in [CATALOG_UPGRADE.md](supabase/CATALOG_UPGRADE.md). The prepared upgrade has not been applied to a hosted project by this agent.

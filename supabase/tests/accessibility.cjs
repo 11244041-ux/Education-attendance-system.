@@ -16,9 +16,8 @@ const axePath=require.resolve('axe-core');
  try{
   for(const [role,width] of [['teacher',1440],['administrator',1440],['staff',390],['teacher',390]]){
    const page=await browser.newPage({viewport:{width,height:1000}});await installUXFixture(page,role);await page.goto(baseURL);
-   await audit(page,role+' login '+width);
-   await page.click('#login-submit');await audit(page,role+' invalid login '+width);
-   await page.fill('#email','fictional@example.test');await page.fill('#password','Fictional-password');await page.click('#login-submit');
+   await audit(page,role+' Portal entry '+width);
+   await page.evaluate(() => window.educationPortal.setSession({ access_token: 'fictional-token', expires_in: 3600 }));
    await page.locator('#load-message').filter({hasText:'Saved records loaded.'}).waitFor();
    const views=await page.locator('#workspace-nav button').evaluateAll(buttons=>buttons.map(button=>button.dataset.view));
    for(const name of views){
@@ -28,6 +27,6 @@ const axePath=require.resolve('axe-core');
    }
    await page.close();
   }
-  console.log(`${checks} axe WCAG 2.2 A/AA scans passed with no detected violations on tested login/workspace views.`);
+  console.log(`${checks} axe WCAG 2.2 A/AA scans passed with no detected violations on tested Portal entry/workspace views.`);
  }finally{await browser.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(e=>{console.error(e);process.exitCode=1;});
