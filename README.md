@@ -16,6 +16,10 @@ python3 -m http.server 8000 --bind 127.0.0.1
 
 Open the local server in a browser. A direct visit displays instructions to open Education from the Main Portal. Use the mocked browser suites to test the handoff locally. An employee profile alone no longer grants entry. If the port is occupied, select another port. Apply migrations and assign roles using [TCMS upgrade steps](supabase/TCMS_UPGRADE.md).
 
+### Temporary standalone demonstration
+
+Until the Portal handoff is connected, a presenter may open the same deployment with `?demo=1`. This exposes a clearly labelled, temporary direct sign-in form for an **existing approved Education test account**; it does not create accounts, grant roles, or bypass Education authorization. Use synthetic data and a read-only demo role where possible. Do not put credentials in the repository or share the link as if it were the completed Portal integration. Remove this mode after the Portal handoff is accepted.
+
 ## Architecture
 
 `index.html`, `styles.css`, `app.js`, `catalog.js`, and `workspace.js` contain the UI, styles, and behavior. The browser uses Supabase Auth plus authenticated RPCs under `/rest/v1/rpc/`; it never requests database tables directly. The Python server only serves files; records are stored remotely. The old `training_sessions`/`attendance_records` records are not used or migrated.

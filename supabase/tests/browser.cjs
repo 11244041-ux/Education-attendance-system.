@@ -278,6 +278,25 @@ const staffRecord = { id: uid(6), employee_id: employee.id, attendance_date: '20
     assert.equal(await directPage.locator('#workspace').isVisible(), false); checks++;
     assert.equal(directAuthRequests, 0); checks++;
     await directPage.close();
+    const demoPage = await browser.newPage();
+    let demoSignInRequest = false;
+    await demoPage.route('https://stzxapveaocuzbidpfng.supabase.co/**', route => {
+      const request = route.request(), url = new URL(request.url());
+      assert.equal(url.pathname, '/auth/v1/token');
+      assert.equal(url.searchParams.get('grant_type'), 'password');
+      assert.deepEqual(request.postDataJSON(), { email: 'professor.demo@example.test', password: 'not-a-real-password' });
+      demoSignInRequest = true;
+      return route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ message: 'Invalid demonstration credentials.' }) });
+    });
+    await demoPage.goto('http://127.0.0.1:' + server.address().port + '/?demo=1');
+    assert.equal(await demoPage.locator('#standalone-demo-form').isVisible(), true); checks++;
+    assert.equal(await demoPage.locator('input[type=password]').count(), 1); checks++;
+    await demoPage.fill('#demo-email', 'professor.demo@example.test');
+    await demoPage.fill('#demo-password', 'not-a-real-password');
+    await demoPage.locator('#standalone-demo-form button').click();
+    await demoPage.getByText('Invalid demonstration credentials.').waitFor();
+    assert.equal(demoSignInRequest, true); checks++;
+    await demoPage.close();
     console.log(`${checks} browser checks passed across roles, error states, portal handoff, and token refresh (mocked APIs).`);
   } finally { await browser.close(); await new Promise(resolve => server.close(resolve)); }
 })().catch(error => { console.error(error); process.exitCode = 1; });
