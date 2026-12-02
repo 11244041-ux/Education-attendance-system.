@@ -3,6 +3,9 @@
 // Public browser configuration. Never add a service-role key here.
 const SUPABASE_URL = 'https://stzxapveaocuzbidpfng.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_C1RFQbseyrN2YRnbNZENrQ_h9oHlVL4';
+// Temporary presentation path. This is not authorization: only an approved
+// Education test account can sign in, and it must be removed after Portal handoff.
+const standaloneDemo = new URLSearchParams(window.location.search).get('demo') === '1';
 const el = id => document.getElementById(id);
 let session = null;
 let generation = 0;
@@ -156,6 +159,40 @@ async function setSession(tokens) {
   el('workspace').hidden = false;
   document.body.classList.remove('auth-view');
   await loadData();
+}
+
+async function signInToStandaloneDemo(event) {
+  event.preventDefault();
+  const button = event.currentTarget.querySelector('button[type="submit"]');
+  button.disabled = true;
+  message('portal-message', 'Signing in to the Education demonstration…');
+  try {
+    const tokens = await transport('/auth/v1/token?grant_type=password', {
+      method: 'POST',
+      body: { email: el('demo-email').value.trim(), password: el('demo-password').value }
+    });
+    await setSession(tokens);
+  } catch (error) {
+    message('portal-message', error.message || 'The demonstration sign-in could not be completed.', true);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function configureStandaloneDemo() {
+  if (!standaloneDemo) return;
+  el('portal-entry-intro').textContent = 'This temporary direct-access demonstration uses an approved Education test account. TCMS Portal integration is pending.';
+  el('standalone-demo').innerHTML = `
+    <form id="standalone-demo-form" aria-labelledby="standalone-demo-heading">
+      <h2 id="standalone-demo-heading">Standalone demonstration</h2>
+      <p class="muted">Temporary direct access for demonstration only. TCMS Portal integration is pending.</p>
+      <label for="demo-email">Demo account email</label>
+      <input id="demo-email" type="email" autocomplete="username" required>
+      <label for="demo-password">Demo account password</label>
+      <input id="demo-password" type="password" autocomplete="current-password" required>
+      <button type="submit">Open Education demo</button>
+    </form>`;
+  el('standalone-demo-form').addEventListener('submit', signInToStandaloneDemo);
 }
 
 function choices(id, rows, label, placeholder) {
@@ -435,4 +472,5 @@ function discardLegacyAuthCallback() {
   if (!session) message('portal-message', 'Manage your account and password through the TCMS Main Portal.');
 }
 discardLegacyAuthCallback();
+configureStandaloneDemo();
 window.addEventListener('hashchange', discardLegacyAuthCallback);
