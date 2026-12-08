@@ -1,0 +1,12 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {createHandler} from '../supabase/functions/portal-bridge/handler.mjs';
+const req=(body,headers={})=>new Request('https://example.invalid',{method:'POST',headers:{origin:'https://fernandocossa-bot.github.io',authorization:'Bearer fictional',...headers},body:JSON.stringify(body)});
+test('only verified identity reaches dispatch',async()=>{let actor;const handler=createHandler({authenticate:async()=> 'verified-user',dispatch:async id=>{actor=id;return {data:{allowed:false}};}});
+ const response=await handler(req({rpc:'education_get_access',args:{}}));assert.equal(response.status,200);assert.equal(actor,'verified-user');assert.equal((await response.json()).data.allowed,false);});
+test('caller cannot inject identity',async()=>{let called=false;const handler=createHandler({authenticate:async()=> 'verified-user',dispatch:async()=>{called=true;}});
+ assert.equal((await handler(req({rpc:'education_get_access',args:{},actor:'admin'}))).status,400);assert.equal(called,false);});
+test('expired/revoked Portal session cannot reach module',async()=>{let called=false;const handler=createHandler({authenticate:async()=>null,dispatch:async()=>{called=true;}});assert.equal((await handler(req({rpc:'education_get_access',args:{}}))).status,401);assert.equal(called,false);});
+test('untrusted origin rejected before authentication',async()=>{let called=false;const handler=createHandler({authenticate:async()=>{called=true;},dispatch(){}});assert.equal((await handler(req({}, {origin:'https://evil.invalid'}))).status,403);assert.equal(called,false);});
+test('unknown RPC rejected',async()=>{const handler=createHandler({authenticate:async()=> 'user',dispatch(){throw Error('Should not run');}});assert.equal((await handler(req({rpc:'core_admin',args:{}}))).status,400);});
+test('database permission rejection preserved',async()=>{const handler=createHandler({authenticate:async()=> 'user',dispatch:async()=>({error:{code:'42501',message:'Teacher required'}})});assert.equal((await handler(req({rpc:'education_save_mark',args:{}}))).status,403);});
+test('validation outage fails closed',async()=>{const handler=createHandler({authenticate:async()=>{throw Error('Unavailable');},dispatch(){throw Error('Should not run');}});assert.equal((await handler(req({rpc:'education_get_access',args:{}}))).status,503);});

@@ -5,6 +5,7 @@ const SUPABASE_URL = 'https://stzxapveaocuzbidpfng.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_C1RFQbseyrN2YRnbNZENrQ_h9oHlVL4';
 const el = id => document.getElementById(id);
 let session = null;
+let portalGateway = null;
 let generation = 0;
 let refreshPromise = null;
 let busy = false;
@@ -52,6 +53,9 @@ async function transport(path, { method = 'GET', body, token, prefer } = {}) {
 }
 
 function clearSession() {
+  const previousGateway = portalGateway;
+  portalGateway = null;
+  previousGateway?.clear();
   document.body.classList.add('auth-view');
   if (typeof resetWorkspaceUI === 'function') resetWorkspaceUI();
   generation++;
@@ -106,18 +110,31 @@ async function accessToken() {
 async function rpc(name, body = {}) {
   const epoch = generation;
   try {
-    const data = await transport('/rest/v1/rpc/' + name, {
+    const data = portalGateway ? await portalGateway.request(name, body) : await transport('/rest/v1/rpc/' + name, {
       method: 'POST', body, token: await accessToken()
     });
     if (epoch !== generation) throw new Error('The session changed.');
     return data;
   } catch (error) {
-    if (error.status === 401 && epoch === generation) {
+    if ((error.status === 401 || (portalGateway && error.status === 403)) && epoch === generation) {
       clearSession();
       message('portal-message', 'Your session was rejected. Reopen Education from the TCMS Main Portal.', true);
     }
     throw error;
   }
+}
+
+// Same-page integration only: the trusted bootstrap supplies the reviewed gateway.
+// This changes data transport, not Education's screens or database permissions.
+async function setGateway(gateway) {
+  if (!gateway || typeof gateway.request !== 'function' || typeof gateway.clear !== 'function') throw new Error('Invalid Portal gateway.');
+  clearSession();
+  portalGateway = gateway;
+  session = { external: true };
+  el('portal-entry').hidden = true;
+  el('workspace').hidden = false;
+  document.body.classList.remove('auth-view');
+  return loadData();
 }
 async function readAll(resource, domain = false) {
   const result = [];
@@ -411,16 +428,22 @@ for (const button of document.querySelectorAll('[data-cancel]')) button.addEvent
 el('session-filter').addEventListener('change', renderAttendance);
 el('refresh').addEventListener('click', () => typeof refreshWorkspace === 'function' ? refreshWorkspace() : loadData());
 async function signOut() {
+  const external = portalGateway;
   const token = session?.access_token;
   clearSession();
   message('portal-message', 'Signed out of this module.');
+  if (external?.signOut) {
+    try { await external.signOut(); }
+    catch { message('portal-message', 'Module data cleared. Complete sign-out in the Portal.', true); }
+    return;
+  }
   if (token) {
     try { await transport('/auth/v1/logout?scope=local', { method: 'POST', token }); }
     catch { message('portal-message', 'Local data cleared. Server sign-out could not be confirmed; sign out through the portal too.', true); }
   }
 }
 el('sign-out').addEventListener('click', signOut);
-window.educationPortal = Object.freeze({ setSession, signOut, clearSession,
+window.educationPortal = Object.freeze({ setSession, setGateway, signOut, clearSession,
   getAccess: () => rpc('education_get_access') });
 
 // Older recovery emails may still land here. Discard their credentials.
