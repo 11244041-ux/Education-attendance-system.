@@ -63,6 +63,14 @@ function renderCatalog() {
   const manager = managesStudents(), admin = isAdmin();
   for (const id of ['catalog-section','enrollment-section','assessment-section']) el(id).hidden = !manager;
   el('catalog-admin').hidden = !admin; el('assessment-write').hidden = !isTeacher();
+  // Table-first panels were moved out of their legacy form containers, so keep
+  // their existing role visibility explicitly tied to the original workflow.
+  for (const formId of ['teacher-location-form','class-form','class-state-form','legacy-link-form']) {
+    const panel=el(formId)?.closest('.editor-panel'); if (panel) panel.hidden=!admin;
+  }
+  for (const formId of ['assessment-form','mark-form']) {
+    const panel=el(formId)?.closest('.editor-panel'); if (panel) panel.hidden=!isTeacher();
+  }
   el('legacy-link-section').hidden = !admin;
   choices('legacy-session',state.sessions.filter(row=>!row.class_id),row=>row.title+' · '+row.session_date,'Choose preserved session');
   updateLegacyClass();
@@ -99,7 +107,7 @@ function renderCatalog() {
     label:'Edit',run:() => {
       el('enrollment-id').value = row.id; el('enrollment-class').value = row.class_id;
       el('enrollment-status').value = row.status; el('enrolled-on').value = row.enrolled_on; el('ended-on').value = row.ended_on || '';
-      updateEnrollmentFields(); el('enrollment-student').value = row.student_id; el('enrollment-form').scrollIntoView({block:'center'});
+      updateEnrollmentFields(); el('enrollment-student').value = row.student_id; if(typeof openEditor==='function')openEditor('enrollment-form');else el('enrollment-form').scrollIntoView({block:'center'});
       el('enrollment-status').focus({preventScroll:true});
     }
   });
@@ -112,7 +120,7 @@ function renderCatalog() {
         el('mark-id').value = row.id; el('mark-revision').value = row.revision;
         el('mark-assessment').value = row.assessment_id; updateAssessmentFields();
         el('mark-enrollment').value = row.enrollment_id; el('mark-value').value = row.mark;
-        el('mark-form').scrollIntoView({block:'center'});
+        if(typeof openEditor==='function')openEditor('mark-form');else el('mark-form').scrollIntoView({block:'center'});
         el('mark-value').focus({preventScroll:true});
       }
     } : null);

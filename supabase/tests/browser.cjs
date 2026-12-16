@@ -74,6 +74,7 @@ const staffRecord = { id: uid(6), employee_id: employee.id, attendance_date: '20
       assert.equal(await page.locator('input[type=password]').count(), 0); checks++;
       await page.evaluate(() => window.educationPortal.setSession({ access_token: 'test-access', expires_in: 3600 }));
       const openView=async name=>page.locator('#workspace-nav button[data-view="'+name+'"]').click();
+      const openEditor=async formId=>page.locator('[data-editor-for="'+formId+'"] summary').click();
       if (role === 'unlinked') {
         await page.getByText('Education access has not been approved. Ask your Education administrator for a role.', { exact: true }).waitFor();
         assert.equal(await page.locator('#data-fields').evaluate(node => node.disabled), true); checks++;
@@ -81,15 +82,16 @@ const staffRecord = { id: uid(6), employee_id: employee.id, attendance_date: '20
         await page.getByText(/Could not load records: Table missing/).waitFor();
         assert.equal(await page.locator('#data-fields').evaluate(node => node.disabled), true); checks++;
       } else {
-        await page.getByText('Saved records loaded.', { exact: true }).waitFor();
+        await page.getByText('Registos guardados carregados.', { exact: true }).waitFor();
         assert.equal(await page.locator('#student-attendance-section').evaluate(node=>!node.hidden), role === 'teacher'); checks++;
-        assert.equal(await page.locator('#staff-attendance-section').evaluate(node=>!node.hidden), role === 'administrator'); checks++;
+        assert.equal(await page.locator('[data-editor-for="staff-attendance-form"]').evaluate(node=>!node.hidden), role === 'administrator'); checks++;
         assert.equal(await page.locator('#students-section').evaluate(node=>!node.hidden), role !== 'staff'); checks++;
         assert.equal(await page.locator('#staff-records tr').count(), 1); checks++;
         assert.equal(await page.locator('.auth-backdrop').isVisible(), false); checks++;
         if (role !== 'staff') {
           await openView('students');
           assert.equal(await page.locator('#students-body b').count(), 0); checks++;
+          await openEditor('student-form');
           await page.fill('#student-number', 'S002'); await page.fill('#student-name', 'Second Student');
           if (role === 'administrator') await page.selectOption('#student-location',uid(7));
           await page.click('#student-submit'); await page.getByText('Saved.', { exact: true }).waitFor();
@@ -102,6 +104,7 @@ const staffRecord = { id: uid(6), employee_id: employee.id, attendance_date: '20
         }
         if (role === 'teacher') {
           await openView('sessions');
+          await openEditor('session-form');
           await page.fill('#session-title', 'New lesson'); await page.fill('#session-date', '2026-10-28');
           await page.selectOption('#session-class',uid(10));
           await page.locator('#session-form button[type=submit]').click();
@@ -133,6 +136,7 @@ const staffRecord = { id: uid(6), employee_id: employee.id, attendance_date: '20
           assert.equal(writes.at(-1).body.p_id,uid(11)); checks++;
           assert.equal(writes.at(-1).body.p_status,'COMPLETED'); checks++;
           await openView('assessments');
+          await openEditor('assessment-form');
           await page.selectOption('#assessment-class',uid(10));
           await page.selectOption('#assessment-subject',uid(12));
           await page.fill('#assessment-title','New practical test'); await page.fill('#assessment-date','2026-10-28');
@@ -140,6 +144,7 @@ const staffRecord = { id: uid(6), employee_id: employee.id, attendance_date: '20
           await page.waitForFunction(() => !document.querySelector('#data-fields').disabled);
           assert.equal(writes.at(-1).rpc,'education_create_assessment'); checks++;
           assert.equal(writes.at(-1).body.p_subject_id,uid(12)); checks++;
+          await openEditor('mark-form');
           await page.selectOption('#mark-assessment',uid(13)); await page.selectOption('#mark-enrollment',uid(11));
           await page.fill('#mark-value','21');
           assert.equal(await page.locator('#mark-value').evaluate(input=>input.checkValidity()),false); checks++;
@@ -170,6 +175,7 @@ const staffRecord = { id: uid(6), employee_id: employee.id, attendance_date: '20
         }
         if (role === 'administrator') {
           await openView('staff');
+          await openEditor('staff-attendance-form');
           await page.selectOption('#attendance-employee', employee.id); await page.fill('#staff-date', '2026-10-27');
           await page.click('#staff-attendance-submit');
           await page.waitForFunction(() => document.querySelector('#data-fields').disabled === false);
@@ -178,6 +184,7 @@ const staffRecord = { id: uid(6), employee_id: employee.id, attendance_date: '20
           assert.equal(await page.locator('#student-records button:visible').count(), 0); checks++;
           await openView('administration');
           assert.equal(await page.locator('#roles-section').isVisible(), true); checks++;
+          await openEditor('role-form');
           await page.fill('#target-auth-user', uid(8)); await page.selectOption('#assign-role', 'teacher');
           await page.locator('#role-form button[type=submit]').click();
           await page.waitForFunction(() => document.querySelector('#data-fields').disabled === false);
@@ -192,11 +199,13 @@ const staffRecord = { id: uid(6), employee_id: employee.id, attendance_date: '20
           await openView('classes');
           assert.equal(await page.locator('#catalog-admin').isVisible(),true); checks++;
           assert.equal(await page.locator('#assessment-write').isVisible(),false); checks++;
+          await openEditor('teacher-location-form');
           await page.selectOption('#location-teacher',employee.id); await page.selectOption('#teacher-location',uid(7));
           await page.locator('#teacher-location-form button[type=submit]').click();
           await page.waitForFunction(() => !document.querySelector('#data-fields').disabled);
           assert.equal(writes.at(-1).rpc,'education_assign_teacher_location'); checks++;
           assert.equal(writes.at(-1).body.p_location_id,uid(7)); checks++;
+          await openEditor('class-form');
           await page.fill('#class-name','Vocational class'); await page.selectOption('#class-location',uid(7));
           await page.selectOption('#class-program','VOCATIONAL'); await page.selectOption('#class-course',uid(9));
           await page.selectOption('#class-teacher',employee.id); await page.fill('#class-year','2026');

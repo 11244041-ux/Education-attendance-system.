@@ -21,7 +21,7 @@ const {startStaticServer}=require('../supabase/tests/static-server.cjs');
    },role);
    assert.equal(await page.locator('#workspace').isVisible(),true);
    assert.equal(await page.locator('#student-attendance-section').evaluate(e=>!e.hidden),role==='teacher');
-   assert.equal(await page.locator('#staff-attendance-section').evaluate(e=>!e.hidden),role==='administrator');
+   assert.equal(await page.locator('[data-editor-for="staff-attendance-form"]').evaluate(e=>!e.hidden),role==='administrator');
    assert.equal(await page.evaluate(()=>window.gatewayCalls.includes('education_get_access')),true);
    await page.evaluate(()=>{window.rejectGateway=true;});
    await page.evaluate(()=>window.educationPortal.getAccess().catch(()=>{}));
