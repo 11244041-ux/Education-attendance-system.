@@ -12,7 +12,7 @@ const fs=require('node:fs');
   const page=await browser.newPage({viewport:{width,height}});page.on('pageerror',error=>errors.push(error.message));
   const fixture=await installUXFixture(page,role);await page.goto(baseURL);
   await page.evaluate(() => window.educationPortal.setSession({ access_token: 'fictional-token', expires_in: 3600 }));
-  await page.locator('#load-message').filter({hasText:'Saved records loaded.'}).waitFor();
+  await page.locator('#load-message').filter({hasText:'Registos guardados carregados.'}).waitFor();
   return {page,fixture};
  }
  const view=(page,name)=>page.locator('#workspace-nav button[data-view="'+name+'"]').click();
@@ -20,6 +20,14 @@ const fs=require('node:fs');
   for(const [role,width] of [['teacher',1440],['administrator',1440],['staff',390],['teacher',390]]){
    const {page,fixture}=await pageFor(role,width,width<500?844:1000);
    assert.equal(await page.locator('#dashboard-section').isVisible(),true);checks++;
+   if(role==='teacher') {
+    assert.equal(await page.locator('html').getAttribute('lang'),'pt-MZ');checks++;
+    assert.equal(await page.inputValue('#language-select'),'pt');checks++;
+    await page.selectOption('#language-select','en');
+    assert.equal(await page.locator('#workspace-nav button[data-view="dashboard"]').textContent(),'Dashboard');checks++;
+    await page.selectOption('#language-select','pt');
+    assert.equal(await page.locator('#workspace-nav button[data-view="dashboard"]').textContent(),'Visão geral');checks++;
+   }
    assert.equal(await page.locator('#workspace-nav button[data-view="administration"]').count(),role==='administrator'?1:0);checks++;
    assert.equal(await page.locator('#workspace-nav button[data-view="students"]').count(),role==='staff'?0:1);checks++;
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);checks++;
@@ -36,6 +44,7 @@ const fs=require('node:fs');
      await page.selectOption('#students-body-filter-2','Kura');
      assert.equal(await page.locator('#students-body tr:visible:not([data-empty])').count(),1);checks++;
     }
+    await page.locator('[data-editor-for="student-form"] summary').click();
     await page.fill('#student-number',' ');await page.fill('#student-name',' ');
     if(role==='administrator')await page.selectOption('#student-location',uid(7));
     await page.locator('#student-submit').click();
@@ -104,7 +113,7 @@ const fs=require('node:fs');
   }
   // Save succeeded / refresh failed are distinct; the form is not re-submitted.
   {
-   const {page,fixture}=await pageFor();fixture.failRefreshAfterWrite=true;await view(page,'students');
+   const {page,fixture}=await pageFor();fixture.failRefreshAfterWrite=true;await view(page,'students');await page.locator('[data-editor-for="student-form"] summary').click();
    await page.fill('#student-number','NEW');await page.fill('#student-name','New Fictional');await page.click('#student-submit');
    await page.locator('#operation-message').filter({hasText:'Saved successfully, but records could not be refreshed.'}).waitFor();checks++;
    assert.equal(fixture.writes.length,1);checks++;
