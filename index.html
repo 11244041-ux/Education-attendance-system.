@@ -6,10 +6,10 @@
   <meta name="theme-color" content="#f2f6fa">
   <link rel="icon" href="assets/tcms-mark.webp" type="image/webp">
   <title>TCMS · Education and Vocational Training</title>
-  <link rel="stylesheet" href="styles.css?v=20261221-sds1">
-  <script src="app.js?v=20261221-sds1" defer></script>
-  <script src="catalog.js?v=20261221-sds1" defer></script>
-  <script src="workspace.js?v=20261221-sds1" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261222-ux2">
+  <script src="app.js?v=20261222-ux2" defer></script>
+  <script src="catalog.js?v=20261222-ux2" defer></script>
+  <script src="workspace.js?v=20261222-ux2" defer></script>
   <script src="integration/portal-frame.js?v=20261209-portal1" defer></script>
 </head>
 <body class="auth-view">
@@ -20,7 +20,7 @@
   </picture>
 </div>
 <main>
-  <header id="page-header"><div class="tcms-brand"><img src="assets/tcms-mark.webp" width="320" height="173" alt=""><div><p class="tcms-wordmark">TCMS</p><p class="tcms-system">Tzu Chi Mozambique System · Module 02</p></div></div><h1>Education and Vocational Training</h1><p>Student profiles, class sessions, and student and staff attendance.</p></header>
+  <header id="page-header"><div class="tcms-brand"><img src="assets/tcms-mark.webp" width="320" height="173" alt=""><div><p class="tcms-wordmark">TCMS</p><p class="tcms-system">Tzu Chi Mozambique System · Module 02</p></div></div><div class="page-title"><h1>Education and Vocational Training</h1><p class="page-summary">Student profiles, class sessions, and student and staff attendance.</p></div></header>
   <section id="portal-entry" class="auth-card" aria-labelledby="portal-entry-heading">
     <div class="tcms-brand"><img src="assets/tcms-mark.webp" width="320" height="173" alt=""><div><p class="tcms-wordmark">TCMS</p><p class="tcms-system">Tzu Chi Mozambique System · Module 02</p></div></div>
     <h1 id="portal-entry-heading">Education and Vocational Training</h1>
@@ -29,10 +29,8 @@
   </section>
   <div id="workspace" hidden>
     <a class="skip-link" href="#data-fields">Skip to workspace content</a>
-    <section class="toolbar workspace-account"><div><p id="identity"></p><p id="scope-context" class="muted"></p></div><div class="workspace-actions"><button id="sign-out" type="button">Sign out</button></div></section>
-    <p id="load-message" class="message" role="status" aria-live="polite"></p>
+    <section class="toolbar workspace-account" aria-label="Account"><div><p id="identity"></p><p id="scope-context" class="muted"></p><p id="load-message" class="message" role="status" aria-live="polite"></p></div><div class="workspace-actions"><button id="refresh" type="button" class="secondary">Refresh records</button><button id="sign-out" type="button" class="secondary">Sign out</button></div></section>
     <p id="operation-message" class="message" role="status" aria-live="polite"></p>
-    <button id="refresh" type="button">Refresh records</button>
     <nav id="workspace-nav" class="workspace-nav" aria-label="Education sections" hidden></nav>
     <fieldset id="data-fields" disabled hidden tabindex="-1">
       <legend class="sr-only">Education records</legend>

@@ -46,3 +46,10 @@ The interface is **English only**, matching the Portal's default language (decid
 ## Checks
 
 `node supabase/tests/workspace-ux.cjs` asserts that the page language is `en`, that no language selector remains, that the logo loads, and that no Portuguese text is visible. The browser, login-layout and axe accessibility suites also pass.
+
+## Layout (22 Dec 2026 UX update)
+
+- **App bar:** inside the Portal frame, the brand lock-up and module title share one short row. Refresh and Sign out sit together in the account card as secondary buttons, and the "Saved records loaded" status sits under the user's scope, so no button floats on a row by itself.
+- **One main action per section:** each section has one primary button beside its heading (Add student, Create class, Enroll a student, Create session, Create assessment, Record staff attendance, Grant or revoke a role). It opens the form and moves focus to its first field. When a role can't use the form, the button is hidden.
+- **Row actions:** Edit buttons in tables use the outline (secondary) style, so the section's main action stands out.
+- **Navigation:** the sidebar is wider, so group titles fit on one line.
