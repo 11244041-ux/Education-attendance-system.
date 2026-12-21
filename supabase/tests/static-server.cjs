@@ -12,6 +12,7 @@ async function startStaticServer() {
     if (/^\/assets\/education-campus-(1100|1672)\.(avif|webp)$/.test(pathname)) {
       file = [pathname.slice(1), 'image/' + path.extname(pathname).slice(1)];
     }
+    if (pathname === '/assets/tcms-mark.webp') file = ['assets/tcms-mark.webp', 'image/webp'];
     if (!file) { res.writeHead(404); res.end(); return; }
     res.setHeader('Content-Type', file[1]);
     res.end(fs.readFileSync(path.join(root, file[0])));
