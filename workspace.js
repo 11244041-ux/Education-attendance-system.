@@ -254,9 +254,21 @@ function renderRoster() {
   workspaceUI.roster=newRows;const body=el('roster-body');body.replaceChildren();
   for (const [id,row] of newRows) {
     const tr=body.insertRow(),name=tr.insertCell(),input=tr.insertCell(),result=tr.insertCell();name.textContent=row.name+(row.number ? ' · '+row.number : '');
-    const select=document.createElement('select');select.setAttribute('aria-label','Attendance status for '+row.name);select.add(new Option('Choose status',''));
-    for (const status of ['Present','Absent','Late']) select.add(new Option(status,status));select.value=row.value;input.appendChild(select);
-    row.select=select;row.resultCell=result;select.addEventListener('change',()=>{row.value=select.value;row.dirty=row.value!==row.original;row.result='';updateRosterSummary();});
+    // One-tap status choices in a single row (Moodle "take attendance" columns,
+    // PowerTeacher attendance codes). Native radios keep keyboard and screen-reader use.
+    const group=document.createElement('div');group.className='status-choice';group.setAttribute('role','radiogroup');
+    group.setAttribute('aria-label','Attendance status for '+row.name);
+    const radios=[];
+    for (const status of ['Present','Absent','Late']) {
+      const label=document.createElement('label'),radio=document.createElement('input'),text=document.createElement('span');
+      radio.type='radio';radio.name='roster-'+id;radio.value=status;radio.checked=row.value===status;
+      label.dataset.tone=status.toLowerCase();text.textContent=status;label.append(radio,text);group.append(label);radios.push(radio);
+      radio.addEventListener('change',()=>{if(!radio.checked)return;row.value=status;row.dirty=row.value!==row.original;row.result='';updateRosterSummary();});
+    }
+    input.appendChild(group);
+    row.setValue=value=>{for(const radio of radios)radio.checked=radio.value===value;};
+    row.focus=()=>(radios.find(radio=>radio.checked)||radios[0]).focus();
+    row.resultCell=result;
   }
   if (!newRows.size) {const cell=body.insertRow().insertCell();cell.colSpan=3;cell.className='empty-state';cell.textContent=lesson ? 'No students were enrolled on this session date. Review enrollment first.' : 'Choose a session to load its enrolled students.';}
   updateRosterSummary();
@@ -265,6 +277,15 @@ function updateRosterSummary() {
   const rows=[...workspaceUI.roster.values()],dirty=rows.filter(row=>row.dirty).length;
   for (const row of rows) {row.resultCell.textContent=row.result || (row.dirty ? 'Unsaved choice' : row.original ? 'Saved: '+row.original : 'Not recorded');row.resultCell.classList.toggle('error',!!row.uncertain || row.result?.startsWith('Not saved'));}
   message('roster-summary',rows.length ? rows.length+' enrolled student(s) · '+dirty+' unsaved choice(s).' : '');
+  // Live tally of the register, as in Moodle and OpenEMIS attendance summaries.
+  const tally=el('roster-tally');
+  if (tally) {
+    tally.replaceChildren();tally.hidden=!rows.length;
+    for (const [label,tone,count] of [['Present','positive',rows.filter(row=>row.value==='Present').length],['Absent','negative',rows.filter(row=>row.value==='Absent').length],
+      ['Late','warning',rows.filter(row=>row.value==='Late').length],['Not marked','muted',rows.filter(row=>!row.value).length]]) {
+      const item=document.createElement('li');item.className='status-pill';item.dataset.tone=tone;item.textContent=label+': '+count;tally.append(item);
+    }
+  }
   el('roster-present').disabled=!rows.length || busy || rows.some(row=>row.uncertain||row.needsRefresh);el('roster-discard').disabled=!dirty || busy;
   el('roster-save').disabled=!dirty || busy || rows.some(row=>row.uncertain||row.needsRefresh);
 }
@@ -275,7 +296,7 @@ el('roster-session').addEventListener('change',()=>{
   workspaceUI.rosterSession=el('roster-session').value;workspaceUI.roster.clear();renderRoster();
 });
 el('roster-present').addEventListener('click',()=>{
-  for(const row of workspaceUI.roster.values()) {row.value='Present';row.select.value='Present';row.dirty=row.original!=='Present';row.result='';}
+  for(const row of workspaceUI.roster.values()) {row.value='Present';row.setValue('Present');row.dirty=row.original!=='Present';row.result='';}
   updateRosterSummary();
 });
 el('roster-discard').addEventListener('click',()=>{
@@ -287,7 +308,7 @@ el('roster-save').addEventListener('click',async()=>{
   const lesson=state.sessions.find(row=>row.id===workspaceUI.rosterSession);
   if (busy || !lesson || !catalogCanTeach(lesson.class_id)) return;
   const blank=[...workspaceUI.roster.values()].find(row=>row.dirty&&!row.value);
-  if(blank){blank.select.focus();message('roster-summary','Choose a status for every changed student before saving.',true);return;}
+  if(blank){blank.focus();message('roster-summary','Choose a status for every changed student before saving.',true);return;}
   const pending=[...workspaceUI.roster.entries()].filter(([,row])=>row.dirty&&row.value&&!row.uncertain&&!row.needsRefresh);
   if (!pending.length) {message('roster-summary','Choose an attendance status before saving.',true);return;}
   const epoch=generation;let saved=0,failed=0,unconfirmed=0;

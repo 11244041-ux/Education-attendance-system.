@@ -6,10 +6,10 @@
   <meta name="theme-color" content="#f2f6fa">
   <link rel="icon" href="assets/tcms-mark.webp" type="image/webp">
   <title>TCMS · Education and Vocational Training</title>
-  <link rel="stylesheet" href="styles.css?v=20261222-ux2">
-  <script src="app.js?v=20261222-ux2" defer></script>
-  <script src="catalog.js?v=20261222-ux2" defer></script>
-  <script src="workspace.js?v=20261222-ux2" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261222-ux3">
+  <script src="app.js?v=20261222-ux3" defer></script>
+  <script src="catalog.js?v=20261222-ux3" defer></script>
+  <script src="workspace.js?v=20261222-ux3" defer></script>
   <script src="integration/portal-frame.js?v=20261209-portal1" defer></script>
 </head>
 <body class="auth-view">
@@ -137,7 +137,7 @@
           <button type="submit">Save session</button>
           <p id="session-message" class="message" role="status" aria-live="polite"></p>
         </form>
-        <div class="scroll"><table><caption>Visible class sessions</caption><thead><tr><th scope="col">Session</th><th scope="col">Date</th><th scope="col">Teacher</th></tr></thead><tbody id="sessions-body"></tbody></table></div>
+        <div class="scroll"><table><caption>Visible class sessions</caption><thead><tr><th scope="col">Session</th><th scope="col">Date</th><th scope="col">Teacher</th><th scope="col">Attendance</th></tr></thead><tbody id="sessions-body"></tbody></table></div>
       </section>
       <section id="student-attendance-section" hidden>
         <div id="roster-section">
@@ -145,7 +145,7 @@
           <p>Choose your session, review the enrolled students, then save their attendance. No status is assumed.</p>
           <label for="roster-session">Your class session</label><select id="roster-session"></select>
           <div class="roster-actions"><button id="roster-present" type="button">Mark all present</button><button id="roster-save" type="button">Save changed attendance</button><button id="roster-discard" type="button" class="secondary">Discard unsaved choices</button></div>
-          <p id="roster-summary" class="message" role="status" aria-live="polite"></p>
+          <ul id="roster-tally" class="roster-tally" aria-label="Register totals" hidden></ul><p id="roster-summary" class="message" role="status" aria-live="polite"></p>
           <div class="scroll"><table><caption>Enrolled students for this session</caption><thead><tr><th scope="col">Student</th><th scope="col">Attendance status</th><th scope="col">Save result</th></tr></thead><tbody id="roster-body"></tbody></table></div>
           <p class="muted">If saving is interrupted, review each student's result. Some records may already be saved. Refresh before retrying an unconfirmed save.</p>
         </div>

@@ -181,11 +181,17 @@ function choices(id, rows, label, placeholder) {
   for (const row of rows) select.add(new Option(label(row), row.id));
   if (rows.some(row => row.id === previous)) select.value = previous;
 }
+// Status chips with text and colour (never colour alone), as in Google Classroom
+// and OpenEMIS status labels. Cell text is unchanged for search and filters.
+const statusTone = { active:'positive', present:'positive', completed:'neutral', inactive:'muted', archived:'muted', withdrawn:'muted', absent:'negative', late:'warning' };
+const toneFor = value => { const key = value.toLowerCase(); return statusTone[key] || (key.startsWith('taken ·') ? 'positive' : key.startsWith('partial ·') ? 'warning' : key === 'not taken' ? 'muted' : null); };
 function tableRow(body, values, edit) {
   const row = document.createElement('tr');
   for (const value of values) {
     const cell = document.createElement('td');
-    cell.textContent = value ?? '';
+    const status = typeof value === 'string' ? toneFor(value) : null;
+    if (status) { const pill = document.createElement('span'); pill.className = 'status-pill'; pill.dataset.tone = status; pill.textContent = value; cell.appendChild(pill); }
+    else cell.textContent = value ?? '';
     row.appendChild(cell);
   }
   if (edit) {
@@ -270,7 +276,14 @@ function render() {
   });
   el('sessions-body').replaceChildren();
   const employeeName = id => state.employees.find(row => row.id === id)?.display_name || id;
-  for (const lesson of state.sessions) tableRow('sessions-body', [lesson.title, lesson.session_date, employeeName(lesson.teacher_id)]);
+  // Attendance-taken indicator per session (PowerTeacher marks a submitted register green).
+  const takenLabel = lesson => {
+    const recorded = state.studentAttendance.filter(row => row.session_id === lesson.id).length;
+    const expected = typeof catalogRows === 'function' && lesson.class_id ? catalogRows('enrollments').filter(row => row.class_id === lesson.class_id && catalogEligible(row, lesson.session_date)).length : 0;
+    if (!recorded) return 'Not taken';
+    return expected && recorded >= expected ? 'Taken · ' + recorded + '/' + expected : 'Partial · ' + recorded + (expected ? '/' + expected : '');
+  };
+  for (const lesson of state.sessions) tableRow('sessions-body', [lesson.title, lesson.session_date, employeeName(lesson.teacher_id), takenLabel(lesson)]);
   choices('attendance-session', state.sessions.filter(r => r.teacher_id === profile?.id), r => r.title + ' · ' + r.session_date, 'Choose your class session');
   choices('attendance-student', state.students, r => r.display_name + ' · ' + r.student_number, 'Choose student');
   choices('attendance-employee', state.employees, r => r.display_name, 'Choose staff member');
