@@ -10,8 +10,10 @@ Deno.serve(createHandler({
   const {data:{user},error}=await client.auth.getUser(authorization.slice(7));
   if(error||!user)return null;
   const {data:context,error:denied}=await client.rpc('core_education_session_context');
-  return !denied&&context?.can_enter===true&&context?.user_id===user.id?user.id:null;
+  return !denied&&context?.can_enter===true&&context?.user_id===user.id?{id:user.id,top:context.top_management===true}:null;
  },
- dispatch:(actor:string,name:string,args:unknown)=>education.rpc('education_portal_dispatch',
-  {p_portal_user_id:actor,p_rpc:name,p_args:args})
+ dispatch:(actor:{id:string,top:boolean},name:string,args:unknown)=>education.rpc(
+  actor.top && ['education_get_access','education_list_records'].includes(name)
+    ? 'education_management_view' : 'education_portal_dispatch',
+  {p_portal_user_id:actor.id,p_rpc:name,p_args:args})
 }));

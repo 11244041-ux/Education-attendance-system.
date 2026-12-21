@@ -3,7 +3,7 @@
 (() => {
  const query=new URLSearchParams(location.search);
  if(query.get('tcms')!=='1')return;
- const allowed=new Set(['https://fernandocossa-bot.github.io','http://127.0.0.1:5500','http://localhost:5500']);
+ const allowed=new Set(['https://fernandocossa-bot.github.io']);
  const origin=query.get('portal_origin')||'https://fernandocossa-bot.github.io';
  if(window.parent===window||!allowed.has(origin))return;
  const channel='tcms-education-v1',pending=new Map();let serial=0;
