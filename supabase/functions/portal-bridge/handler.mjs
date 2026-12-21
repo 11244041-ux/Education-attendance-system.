@@ -3,7 +3,7 @@ export const operations = Object.freeze(['education_get_access','education_list_
  'education_save_staff_attendance','education_assign_role','education_assign_teacher_location',
  'education_create_class','education_set_class_active','education_save_enrollment',
  'education_link_legacy_session','education_create_assessment','education_save_mark','education_portal_directory']);
-const origins = new Set(['https://fernandocossa-bot.github.io','http://127.0.0.1:5500','http://localhost:5500']);
+const origins = new Set(['https://fernandocossa-bot.github.io']);
 export function createHandler({authenticate,dispatch}) {
  return async req => {
   const origin=req.headers.get('origin')||'';
