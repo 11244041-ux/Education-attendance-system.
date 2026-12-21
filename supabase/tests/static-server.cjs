@@ -6,7 +6,7 @@ const root = path.join(__dirname, '../..');
 async function startStaticServer() {
   const server = http.createServer((req, res) => {
     const pathname = new URL(req.url, 'http://localhost').pathname;
-    const files = { '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/catalog.js': ['catalog.js','text/javascript'], '/workspace.js':['workspace.js','text/javascript'], '/styles.css': ['styles.css', 'text/css'] };
+    const files = { '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/catalog.js': ['catalog.js','text/javascript'], '/workspace.js':['workspace.js','text/javascript'], '/preferences.js':['preferences.js','text/javascript'], '/i18n.js':['i18n.js','text/javascript'], '/styles.css': ['styles.css', 'text/css'] };
     let file = files[pathname];
     if (pathname === '/integration/portal-frame.js') file = ['integration/portal-frame.js','text/javascript'];
     if (/^\/assets\/education-campus-(1100|1672)\.(avif|webp)$/.test(pathname)) {

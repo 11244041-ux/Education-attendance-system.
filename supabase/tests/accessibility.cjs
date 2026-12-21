@@ -14,15 +14,15 @@ const axePath=require.resolve('axe-core');
   assert.deepEqual(result.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>n.target)})),[],label);checks++;
  }
  try{
-  for(const [role,width] of [['teacher',1440],['administrator',1440],['staff',390],['teacher',390]]){
-   const page=await browser.newPage({viewport:{width,height:1000}});await installUXFixture(page,role);await page.goto(baseURL);
-   await audit(page,role+' Portal entry '+width);
+  for(const [role,width,theme,lang] of [['teacher',1440,'light','en'],['administrator',1440,'light','en'],['staff',390,'light','en'],['teacher',390,'light','en'],['teacher',1440,'dark','pt'],['administrator',390,'dark','zh']]){
+   const page=await browser.newPage({viewport:{width,height:1000}});await installUXFixture(page,role);await page.goto(baseURL+'?theme='+theme+'&lang='+lang);
+   await audit(page,role+' Portal entry '+width+' '+theme+' '+lang);
    await page.evaluate(() => window.educationPortal.setSession({ access_token: 'fictional-token', expires_in: 3600 }));
-   await page.locator('#load-message').filter({hasText:'Saved records loaded.'}).waitFor();
+   await page.waitForFunction(()=>window.tcmsI18n.original(document.getElementById('load-message'))==='Saved records loaded.');
    const views=await page.locator('#workspace-nav button').evaluateAll(buttons=>buttons.map(button=>button.dataset.view));
    for(const name of views){
     await page.locator('#workspace-nav button[data-view="'+name+'"]').click();
-    await audit(page,role+' '+name+' '+width);
+    await audit(page,role+' '+name+' '+width+' '+theme+' '+lang);
     if(name==='attendance'&&role==='teacher'){await page.selectOption('#roster-session',uid(4));await audit(page,role+' populated roster '+width);}
    }
    await page.close();

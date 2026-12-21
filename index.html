@@ -6,10 +6,12 @@
   <meta name="theme-color" content="#f2f6fa">
   <link rel="icon" href="assets/tcms-mark.webp" type="image/webp">
   <title>TCMS · Education and Vocational Training</title>
-  <link rel="stylesheet" href="styles.css?v=20261222-ux3">
-  <script src="app.js?v=20261222-ux3" defer></script>
-  <script src="catalog.js?v=20261222-ux3" defer></script>
-  <script src="workspace.js?v=20261222-ux3" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261222-pref1">
+  <script src="preferences.js?v=20261222-pref1"></script>
+  <script src="i18n.js?v=20261222-pref1"></script>
+  <script src="app.js?v=20261222-pref1" defer></script>
+  <script src="catalog.js?v=20261222-pref1" defer></script>
+  <script src="workspace.js?v=20261222-pref1" defer></script>
   <script src="integration/portal-frame.js?v=20261209-portal1" defer></script>
 </head>
 <body class="auth-view">
@@ -29,7 +31,7 @@
   </section>
   <div id="workspace" hidden>
     <a class="skip-link" href="#data-fields">Skip to workspace content</a>
-    <section class="toolbar workspace-account" aria-label="Account"><div><p id="identity"></p><p id="scope-context" class="muted"></p><p id="load-message" class="message" role="status" aria-live="polite"></p></div><div class="workspace-actions"><button id="refresh" type="button" class="secondary">Refresh records</button><button id="sign-out" type="button" class="secondary">Sign out</button></div></section>
+    <section class="toolbar workspace-account" aria-label="Account"><div><p id="identity"></p><p id="scope-context" class="muted"></p><p id="load-message" class="message" role="status" aria-live="polite"></p></div><div class="workspace-actions"><div class="segmented" role="group" aria-label="Language"><button type="button" data-lang-option="en" lang="en" aria-pressed="true">EN</button><button type="button" data-lang-option="pt" lang="pt" aria-pressed="false">PT</button><button type="button" data-lang-option="zh" lang="zh-Hant" aria-pressed="false">中文</button></div><div class="segmented" role="group" aria-label="Appearance"><button type="button" data-theme-option="light" aria-pressed="false" aria-label="Light appearance" title="Light appearance">☀</button><button type="button" data-theme-option="dark" aria-pressed="false" aria-label="Dark appearance" title="Dark appearance">☾</button><button type="button" data-theme-option="system" aria-pressed="true" aria-label="System appearance" title="System appearance">◐</button></div><button id="refresh" type="button" class="secondary">Refresh records</button><button id="sign-out" type="button" class="secondary">Sign out</button></div></section>
     <p id="operation-message" class="message" role="status" aria-live="polite"></p>
     <nav id="workspace-nav" class="workspace-nav" aria-label="Education sections" hidden></nav>
     <fieldset id="data-fields" disabled hidden tabindex="-1">

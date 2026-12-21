@@ -185,6 +185,11 @@ function choices(id, rows, label, placeholder) {
 // and OpenEMIS status labels. Cell text is unchanged for search and filters.
 const statusTone = { active:'positive', present:'positive', completed:'neutral', inactive:'muted', archived:'muted', withdrawn:'muted', absent:'negative', late:'warning' };
 const toneFor = value => { const key = value.toLowerCase(); return statusTone[key] || (key.startsWith('taken ·') ? 'positive' : key.startsWith('partial ·') ? 'warning' : key === 'not taken' ? 'muted' : null); };
+// Each cell carries its column name so narrow screens can show rows as cards.
+function labelCells(row, table) {
+  const heads = table?.tHead?.rows[0]?.cells; if (!heads) return;
+  [...row.cells].forEach((cell, index) => { const head = heads[index]; if (head && cell.colSpan === 1) cell.dataset.label = window.tcmsI18n ? window.tcmsI18n.original(head) : head.textContent; });
+}
 function tableRow(body, values, edit) {
   const row = document.createElement('tr');
   for (const value of values) {
@@ -200,6 +205,7 @@ function tableRow(body, values, edit) {
     cell.appendChild(button); row.appendChild(cell);
   }
   const columns = el(body).closest('table').tHead?.rows[0]?.cells.length || values.length;
+  labelCells(row, el(body).closest('table'));
   while (row.cells.length < columns) { const cell=document.createElement('td'); cell.textContent='—'; row.appendChild(cell); }
   el(body).appendChild(row);
 }

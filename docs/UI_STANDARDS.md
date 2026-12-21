@@ -39,9 +39,14 @@ Font: `"Segoe UI", Arial, sans-serif` (Portal font). Body 16 px, line height 1.6
 - **Primary**: filled `--tcms-primary`, white text. **Secondary** (`.secondary`): white with a primary outline. **Danger** (`.danger`): white with a red outline.
 - All buttons and inputs: 44 px minimum height, 9 px radius, .875rem / 650 button text. Cards use a 14 px radius.
 
-## Language
+## Language and appearance
 
-The interface is **English only**, matching the Portal's default language (decided by the module owner, 21 Dec 2026). The partial Portuguese toggle was removed: it translated only the header, menu and dashboard while forms, tables and messages stayed English. A complete PT translation can be added later if the General SDS asks for it.
+Updated 22 Dec 2026 (module owner's decision): Education now offers the same switches as the Portal header.
+
+- **Language:** EN (default), PT (pt-MZ) and 中文 (zh-Hant). `i18n.js` translates every label, button, table header, status, placeholder and message that the module shows. The application still writes English internally, so saved data, form values and filters don't depend on the language.
+- **Appearance:** light, dark and system (☀ / ☾ / ◐). The dark tokens follow the Portal's dark theme, with the green action colour `#78ddb0`.
+- The Portal can open Education with `?lang=` and `?theme=` (see `integration/README.md`). Otherwise the module remembers the user's last choice.
+- **Phones (700 px and narrower):** each record table becomes a stack of cards with labelled fields, so names don't wrap letter by letter and the Edit buttons stay visible.
 
 ## Checks
 
