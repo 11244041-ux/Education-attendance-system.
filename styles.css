@@ -47,6 +47,34 @@
   --tcms-shadow: 0 12px 36px rgba(25, 61, 96, .06);
 }
 
+/* Dark appearance: values follow the Portal's dark theme (--action #78ddb0 on #071725). */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --tcms-primary: #78ddb0;
+  --tcms-primary-hover: #9be8c6;
+  --tcms-on-primary: #082b22;
+  --tcms-secondary: #89e1ba;
+  --tcms-secondary-soft: #173f3a;
+  --tcms-canvas: #071725;
+  --tcms-surface: #173044;
+  --tcms-soft: #1d3a51;
+  --tcms-text: #f0f6fc;
+  --tcms-muted: #b3cadb;
+  --tcms-border: #446075;
+  --tcms-control: #648195;
+  --tcms-success: #89e1ba;
+  --tcms-success-soft: #163d33;
+  --tcms-danger: #ffb4ac;
+  --tcms-danger-soft: #4a2224;
+  --tcms-warning: #ffd38a;
+  --tcms-warning-soft: #44361a;
+  --tcms-focus: #78ddb0;
+  --tcms-shadow: 0 12px 36px rgba(0, 0, 0, .25);
+}
+:root[data-theme="dark"] body { background: radial-gradient(ellipse at 0% 5%, #148b7925, transparent 35%), radial-gradient(ellipse at 100% 95%, #148b7918, transparent 40%), var(--tcms-canvas); background-attachment: fixed; }
+:root[data-theme="dark"] .tcms-brand img { background: #fff; border-radius: 12px; padding: 4px 6px; }
+:root[data-theme="dark"] .auth-card { background: rgba(23, 48, 68, .94); border-color: rgba(255, 255, 255, .12); }
+
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 body { margin: 0; background: var(--tcms-canvas); color: var(--tcms-text); font: var(--tcms-weight-regular) var(--tcms-text-md)/var(--tcms-line) var(--tcms-font); }
@@ -76,7 +104,7 @@ table { border-collapse: collapse; width: 100%; margin-top: 15px; text-align: le
 caption { text-align: left; font-size: var(--tcms-text-sm); font-weight: var(--tcms-weight-semibold); padding: 8px 0; }
 th, td { padding: 11px 12px; border-bottom: 1px solid var(--tcms-border); }
 th { background: var(--tcms-soft); font-size: var(--tcms-text-sm); font-weight: var(--tcms-weight-semibold); white-space: nowrap; }
-td { overflow-wrap: anywhere; }
+td { overflow-wrap: break-word; }
 .message { min-height: 26px; margin: 10px 0; color: var(--tcms-success); }
 .error { color: var(--tcms-danger); }
 .muted, footer { font-size: var(--tcms-text-sm); }
@@ -269,3 +297,34 @@ td button:not(.secondary):hover:not(:disabled) { background: var(--tcms-soft); c
 .status-choice label[data-tone="late"]:has(input:checked) { background: var(--tcms-warning-soft); color: var(--tcms-warning); }
 .status-choice label:has(input:disabled) { cursor: wait; opacity: .6; }
 .roster-tally { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 12px 0 0; }
+
+/* Portal-style segmented switches (appearance, language). */
+.segmented { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--tcms-border); border-radius: 12px; background: var(--tcms-soft); }
+.segmented button { min-width: 44px; min-height: 40px; margin: 0; padding: 6px 11px; border: 1px solid transparent; border-radius: 9px; background: transparent; color: var(--tcms-primary); }
+.segmented button:hover:not(:disabled) { background: var(--tcms-surface); border-color: transparent; color: var(--tcms-primary); }
+.segmented button[aria-pressed="true"] { background: var(--tcms-primary); color: var(--tcms-on-primary); border-color: var(--tcms-primary); }
+.workspace-actions { align-items: center; }
+
+/* Narrow screens: record tables become stacked cards with labelled fields,
+   so names never wrap letter by letter and row actions stay visible. */
+@media (max-width: 700px) {
+  #data-fields .scroll { overflow-x: visible; }
+  #data-fields .scroll table, #data-fields .scroll tbody { display: block; width: 100%; }
+  #data-fields .scroll caption { display: block; }
+  #data-fields .scroll thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  #data-fields .scroll tr { display: grid; gap: 6px; margin: 0 0 10px; padding: 12px 14px; border: 1px solid var(--tcms-border); border-radius: var(--tcms-radius-card); background: var(--tcms-surface); }
+  #data-fields .scroll tr[hidden] { display: none; }
+  #data-fields .scroll td { display: grid; grid-template-columns: minmax(92px, 36%) minmax(0, 1fr); align-items: center; gap: 10px; padding: 2px 0; border: 0; }
+  #data-fields .scroll td::before { content: attr(data-label); color: var(--tcms-muted); font-size: var(--tcms-text-sm); font-weight: var(--tcms-weight-semibold); }
+  #data-fields .scroll td:not([data-label]) { display: block; }
+  #data-fields .scroll td:not([data-label])::before { content: none; }
+  #data-fields .scroll td:has(> button) { grid-template-columns: 1fr; padding-top: 6px; }
+  #data-fields .scroll td:has(> button)::before { content: none; }
+  #data-fields .scroll td > button { width: 100%; }
+  #roster-body td:has(.status-choice) { grid-template-columns: 1fr; gap: 4px; }
+  .status-choice { display: flex; width: 100%; }
+  .status-choice label { flex: 1 1 0; justify-content: center; padding: 0 8px; }
+  #data-fields .scroll td > .status-pill { justify-self: start; }
+  .table-tools label, .table-tools label:first-child { flex: 1 1 100%; }
+  .empty-state { text-align: left; }
+}

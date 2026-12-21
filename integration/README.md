@@ -59,3 +59,12 @@ Portal companion tests: `node --test tests/education-authorization.test.mjs`.
 Windows browser tests need Playwright on NODE_PATH and CHROMIUM_PATH pointing to the test browser executable.
 
 References: https://supabase.com/docs/guides/auth/oauth-server/getting-started and https://supabase.com/docs/guides/auth/oauth-server/token-security .
+
+## Language and appearance from the Portal
+
+Education reads two optional launch parameters, so it opens with the same choices as the Portal:
+
+- `lang`: `en` (default), `pt` or `zh`
+- `theme`: `light`, `dark` or `system` (default)
+
+The Portal's launcher can add them to the frame address, for example `https://11244041-ux.github.io/Education-attendance-system./?lang=pt&theme=dark`. Without them, Education uses the user's last choice from its own EN / PT / 中文 and ☀ / ☾ / ◐ switches.

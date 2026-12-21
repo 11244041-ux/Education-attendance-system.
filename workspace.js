@@ -181,6 +181,8 @@ function renderDashboard() {
 }
 
 // Search/pagination apply only to records the existing server-authorized readers returned.
+// Filters compare the English source text, so they keep working in any interface language.
+const cellSource=cell=>cell ? (window.tcmsI18n ? window.tcmsI18n.original(cell) : cell.textContent) : undefined;
 function enhanceTables() {
   for (const wrapper of document.querySelectorAll('#data-fields .scroll')) {
     const table=wrapper.querySelector('table'),body=table?.tBodies[0];
@@ -188,7 +190,7 @@ function enhanceTables() {
     if(body.id==='roster-body'){wrapper.tabIndex=0;wrapper.setAttribute('role','region');wrapper.setAttribute('aria-label','Class attendance register, horizontally scrollable');continue;}
     let control=workspaceUI.tables.get(body.id);
     if (!control) {
-      const title=table.caption?.textContent || 'records',tools=document.createElement('div');tools.className='table-tools';
+      const title=cellSource(table.caption) || 'records',tools=document.createElement('div');tools.className='table-tools';
       const label=document.createElement('label'),search=document.createElement('input');search.type='search';search.placeholder='Search records';search.className='table-search';
       search.id=body.id+'-search';label.htmlFor=search.id;label.append(document.createTextNode('Search '+title.toLowerCase()),search);tools.appendChild(label);
       const count=document.createElement('p');count.className='table-count';count.setAttribute('role','status');
@@ -210,7 +212,7 @@ function enhanceTables() {
     for (const row of [...body.rows]) if (row.dataset.empty) row.remove();
     control.rows=[...body.rows];
     for (const filter of control.filters) {
-      const current=filter.select.value,values=[...new Set(control.rows.map(row=>row.cells[filter.column]?.textContent).filter(Boolean))].sort();
+      const current=filter.select.value,values=[...new Set(control.rows.map(row=>cellSource(row.cells[filter.column])).filter(Boolean))].sort();
       filter.select.replaceChildren(new Option('All '+filter.name.toLowerCase()+' options',''));
       for (const value of values) filter.select.add(new Option(value,value));
       if (values.includes(current)) filter.select.value=current;
@@ -221,7 +223,7 @@ function enhanceTables() {
 function filterTable(control) {
   for (const row of [...control.body.rows]) if (row.dataset.empty) row.remove();
   const query=control.search.value.trim().toLocaleLowerCase();
-  const rows=control.rows.filter(row=>row.textContent.toLocaleLowerCase().includes(query) && control.filters.every(f=>!f.select.value || row.cells[f.column]?.textContent===f.select.value));
+  const rows=control.rows.filter(row=>row.textContent.toLocaleLowerCase().includes(query) && control.filters.every(f=>!f.select.value || cellSource(row.cells[f.column])===f.select.value));
   const pageCount=Math.max(1,Math.ceil(rows.length/10));control.page=Math.min(Math.max(0,control.page),pageCount-1);
   const visible=new Set(rows.slice(control.page*10,control.page*10+10));for(const row of control.rows) row.hidden=!visible.has(row);
   control.previous.disabled=control.page===0;control.next.disabled=control.page>=pageCount-1;
@@ -269,6 +271,7 @@ function renderRoster() {
     row.setValue=value=>{for(const radio of radios)radio.checked=radio.value===value;};
     row.focus=()=>(radios.find(radio=>radio.checked)||radios[0]).focus();
     row.resultCell=result;
+    if (typeof labelCells==='function') labelCells(tr,body.closest('table'));
   }
   if (!newRows.size) {const cell=body.insertRow().insertCell();cell.colSpan=3;cell.className='empty-state';cell.textContent=lesson ? 'No students were enrolled on this session date. Review enrollment first.' : 'Choose a session to load its enrolled students.';}
   updateRosterSummary();
