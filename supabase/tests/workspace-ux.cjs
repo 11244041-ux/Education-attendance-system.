@@ -37,6 +37,12 @@ const fs=require('node:fs');
     assert.equal(await page.locator('#students-body tr:visible:not([data-empty])').count(),1);checks++;
     await search.fill('No such student');await page.getByText('No matching records. Clear the search or filters to see more.',{exact:true}).waitFor();checks++;
     await search.fill('');
+    await page.locator('#students-section .quick-action').click();
+    assert.equal(await page.locator('[data-editor-for="student-form"]').evaluate(node=>node.open),true);checks++;
+    assert.equal(await page.evaluate(()=>document.activeElement.id),'student-number');checks++;
+    assert.equal(await page.locator('#catalog-section .quick-action').evaluate(node=>node.hidden),role!=='administrator');checks++;
+    assert.equal(await page.locator('#refresh').evaluate(node=>!!node.closest('.workspace-account')),true);checks++;
+    await page.locator('[data-editor-for="student-form"]').evaluate(node=>{node.open=false;});
     await page.getByRole('button',{name:'Next page of students',exact:true}).click();
     assert.match(await page.locator('#students-body tr:visible').first().textContent(),/Student 11/);checks++;
     if(role==='administrator'){

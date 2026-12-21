@@ -18,11 +18,43 @@ const workspaceAllowed = view => state.allowed && (view[3]==='all' || (view[3]==
 for (const view of workspaceViews) for (const id of view[2]) el(id).dataset.workspaceView=view[0];
 
 function viewLabel(view) { return view[1]; }
-function openEditor(formId) {
+function openEditor(formId, focusFirst=false) {
   const form=el(formId), panel=form?.closest('.editor-panel');
   if (!form) return;
   if (panel) panel.open=true;
   form.scrollIntoView({block:'center',behavior:'smooth'});
+  if (focusFirst) form.querySelector('input:not([type=hidden]):not(:disabled),select:not(:disabled)')?.focus({preventScroll:true});
+}
+// One primary action per section, beside its heading, so the main task is
+// reachable without scrolling past the record table to its editor panel.
+const quickActions=[
+  ['students-section','student-form','Add student'],['catalog-section','class-form','Create class'],
+  ['enrollment-section','enrollment-form','Enroll a student'],['sessions-section','session-form','Create session'],
+  ['assessment-section','assessment-form','Create assessment'],['staff-records-section','staff-attendance-form','Record staff attendance'],
+  ['roles-section','role-form','Grant or revoke a role']
+];
+function configureQuickActions() {
+  for (const [sectionId,formId,label] of quickActions) {
+    const section=el(sectionId), heading=section?.querySelector(':scope > h2');
+    if (!heading || section.querySelector('.quick-action')) continue;
+    const bar=document.createElement('div');bar.className='section-heading';
+    heading.before(bar);bar.append(heading);
+    const button=document.createElement('button');button.type='button';button.className='quick-action';
+    button.textContent=label;button.dataset.quickFor=formId;button.setAttribute('aria-controls',formId);
+    button.addEventListener('click',()=>{
+      const form=el(formId);
+      const editing=[...form.querySelectorAll('input[type=hidden]')].some(field=>field.value);
+      if (editing && typeof resetForm==='function') resetForm(formId);
+      openEditor(formId,true);
+    });
+    bar.append(button);
+  }
+}
+function syncQuickActions() {
+  for (const button of document.querySelectorAll('.quick-action')) {
+    const panel=el(button.dataset.quickFor)?.closest('.editor-panel');
+    button.hidden=!panel || panel.hidden;
+  }
 }
 function configureTableFirstEditors() {
   const editors=[
@@ -54,6 +86,7 @@ function configureTableFirstEditors() {
   }
 }
 configureTableFirstEditors();
+configureQuickActions();
 
 function navigateWorkspace(name, focus=true) {
   const view=workspaceViews.find(row=>row[0]===name && workspaceAllowed(row));
@@ -112,7 +145,7 @@ function renderWorkspaceUI() {
   const location=catalogRows('teacher_locations').find(row=>row.employee_id===state.employee?.id)?.location_id;
   el('scope-context').textContent=state.allowed ? (isAdmin() ? 'Administrator access · All three locations' :
     isTeacher() ? 'Teaching location: '+(catalogFind('locations',location)?.name || 'Not assigned — contact your administrator') : 'Personal attendance access') : '';
-  renderDashboard(); if(state.allowed)renderRoster(); enhanceTables();
+  renderDashboard(); if(state.allowed)renderRoster(); enhanceTables(); syncQuickActions();
   navigateWorkspace(workspaceUI.view,false);updateBusyUI();
 }
 function renderDashboard() {
