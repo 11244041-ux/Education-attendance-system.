@@ -53,3 +53,16 @@ The interface is **English only**, matching the Portal's default language (decid
 - **One main action per section:** each section has one primary button beside its heading (Add student, Create class, Enroll a student, Create session, Create assessment, Record staff attendance, Grant or revoke a role). It opens the form and moves focus to its first field. When a role can't use the form, the button is hidden.
 - **Row actions:** Edit buttons in tables use the outline (secondary) style, so the section's main action stands out.
 - **Navigation:** the sidebar is wider, so group titles fit on one line.
+
+## Patterns from established education systems (22 Dec 2026)
+
+These changes follow conventions from widely used school systems, adapted to this module. They change only the UI: the existing RPCs and validation are untouched.
+
+| Reference system | Pattern in the reference | Change in Module 02 |
+| --- | --- | --- |
+| Moodle Attendance activity ([docs](https://docs.moodle.org/500/en/Attendance_activity)) | Each status (Present, Absent, Late, Excused) is a column the teacher clicks per student. Clicking a column heading sets every student. | The class register uses one-tap Present / Absent / Late buttons on each student row instead of a drop-down. "Mark all present" remains. |
+| PowerTeacher (PowerSchool) attendance ([guide](https://www.ednet.ns.ca/inschool/files_inschool/taking_attendance_in_powerteacher_user_guide.pdf)) | Choose a code, then click a student to apply it. A section's indicator turns green once attendance is submitted. | The Sessions table has an Attendance column: "Taken · n/n", "Partial · n/n" or "Not taken". |
+| Moodle and OpenEMIS attendance summaries ([OpenEMIS](https://support.openemis.org/classroom/category/institutions/student-attendance/)) | Present, absent and late totals are shown for the class. | A live tally above the register: Present, Absent, Late and Not marked counts. |
+| Google Classroom gradebook ([help](https://support.google.com/edu/classroom/answer/9199710?hl=en)), Canvas accessibility guidance | Colour shows a status (for example, missing in red). Accessibility reviews warn against using colour alone. | Status chips (Active, Inactive, Archived, Withdrawn, Present, Absent, Late) use colour, a dot and the word together. |
+
+Not adopted yet: an "Excused" status (the database allows only Present, Absent and Late) and pass/fail highlighting for marks (needs the official pass mark confirmed).

@@ -24,6 +24,8 @@
   --tcms-success-soft: #e8f3ee;
   --tcms-danger: #b42318;
   --tcms-danger-soft: #fff0ef;
+  --tcms-warning: #8a5300;
+  --tcms-warning-soft: #fff4e0;
   --tcms-focus: #1763bd;
   /* Typography */
   --tcms-font: "Segoe UI", Arial, sans-serif;
@@ -245,3 +247,25 @@ summary { cursor: pointer; font-weight: var(--tcms-weight-semibold); min-height:
 /* Row actions are secondary to the section's main action: outline style keeps tables calm. */
 td button:not(.secondary) { background: var(--tcms-surface); color: var(--tcms-primary); border-color: var(--tcms-primary); padding: 8px 14px; }
 td button:not(.secondary):hover:not(:disabled) { background: var(--tcms-soft); color: var(--tcms-primary-hover); }
+
+/* Status chips: text plus colour, never colour alone. */
+.status-pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: var(--tcms-text-sm); font-weight: var(--tcms-weight-semibold); line-height: 1.5; white-space: nowrap; background: var(--tcms-soft); color: var(--tcms-text); }
+.status-pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.status-pill[data-tone="positive"] { background: var(--tcms-success-soft); color: var(--tcms-success); }
+.status-pill[data-tone="negative"] { background: var(--tcms-danger-soft); color: var(--tcms-danger); }
+.status-pill[data-tone="warning"] { background: var(--tcms-warning-soft); color: var(--tcms-warning); }
+.status-pill[data-tone="muted"] { color: var(--tcms-muted); }
+
+/* Attendance register: one-tap Present / Absent / Late. */
+.status-choice { display: inline-flex; border: 1px solid var(--tcms-control); border-radius: var(--tcms-radius-control); overflow: hidden; background: var(--tcms-surface); }
+.status-choice label { position: relative; display: flex; align-items: center; margin: 0; min-height: var(--tcms-control-height); padding: 0 14px; font-weight: var(--tcms-weight-semibold); color: var(--tcms-text); cursor: pointer; border-left: 1px solid var(--tcms-border); }
+.status-choice label:first-child { border-left: 0; }
+.status-choice input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.status-choice label:hover { background: var(--tcms-soft); }
+.status-choice label:has(input:focus-visible) { outline: 3px solid var(--tcms-focus); outline-offset: -3px; }
+.status-choice label:has(input:checked)::before { content: "✓"; margin-right: 6px; }
+.status-choice label[data-tone="present"]:has(input:checked) { background: var(--tcms-success-soft); color: var(--tcms-success); }
+.status-choice label[data-tone="absent"]:has(input:checked) { background: var(--tcms-danger-soft); color: var(--tcms-danger); }
+.status-choice label[data-tone="late"]:has(input:checked) { background: var(--tcms-warning-soft); color: var(--tcms-warning); }
+.status-choice label:has(input:disabled) { cursor: wait; opacity: .6; }
+.roster-tally { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 12px 0 0; }

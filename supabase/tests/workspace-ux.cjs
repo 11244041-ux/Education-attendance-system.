@@ -42,6 +42,8 @@ const fs=require('node:fs');
     assert.equal(await page.evaluate(()=>document.activeElement.id),'student-number');checks++;
     assert.equal(await page.locator('#catalog-section .quick-action').evaluate(node=>node.hidden),role!=='administrator');checks++;
     assert.equal(await page.locator('#refresh').evaluate(node=>!!node.closest('.workspace-account')),true);checks++;
+    assert.equal(await page.locator('#students-body tr:visible .status-pill').first().textContent(),'Active');checks++;
+    assert.match(await page.locator('#sessions-body tr').first().locator('td').nth(3).textContent(),/^(Not taken|Taken · \d+\/\d+|Partial · \d+(\/\d+)?)$/);checks++;
     await page.locator('[data-editor-for="student-form"]').evaluate(node=>{node.open=false;});
     await page.getByRole('button',{name:'Next page of students',exact:true}).click();
     assert.match(await page.locator('#students-body tr:visible').first().textContent(),/Student 11/);checks++;
@@ -66,10 +68,15 @@ const fs=require('node:fs');
   // Success: unchanged rows are skipped and existing records use their IDs.
   {
    const {page,fixture}=await pageFor();await view(page,'attendance');await page.selectOption('#roster-session',uid(4));
-   assert.equal(await page.locator('#roster-body select').count(),3);checks++;
-   await page.locator('#roster-body select').first().selectOption('');await page.click('#roster-save');
-   await page.locator('#roster-summary').filter({hasText:'Choose a status for every changed student'}).waitFor();assert.equal(fixture.writes.length,0);checks++;
-   await page.locator('#roster-body select').first().selectOption('Present');
+   const groups=page.locator('#roster-body [role=radiogroup]');
+   assert.equal(await groups.count(),3);checks++;
+   assert.deepEqual(await page.locator('#roster-tally li').allTextContents(),['Present: 1','Absent: 1','Late: 0','Not marked: 1']);checks++;
+   await groups.first().locator('label[data-tone="absent"]').click();
+   assert.equal(await groups.first().locator('input[value="Absent"]').isChecked(),true);checks++;
+   assert.deepEqual(await page.locator('#roster-tally li').allTextContents(),['Present: 0','Absent: 2','Late: 0','Not marked: 1']);checks++;
+   await groups.first().locator('input[value="Present"]').focus();await page.keyboard.press('Space');
+   assert.equal(await page.locator('#roster-save').isDisabled(),true,'returning to the saved status leaves nothing to save');checks++;
+   assert.equal(fixture.writes.length,0);checks++;
    await page.click('#roster-present');await page.selectOption('#roster-session',uid(5));
    assert.equal(await page.inputValue('#roster-session'),uid(4));checks++;
    await page.click('#roster-save');
