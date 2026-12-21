@@ -18,7 +18,7 @@ const axePath=require.resolve('axe-core');
    const page=await browser.newPage({viewport:{width,height:1000}});await installUXFixture(page,role);await page.goto(baseURL);
    await audit(page,role+' Portal entry '+width);
    await page.evaluate(() => window.educationPortal.setSession({ access_token: 'fictional-token', expires_in: 3600 }));
-   await page.locator('#load-message').filter({hasText:'Registos guardados carregados.'}).waitFor();
+   await page.locator('#load-message').filter({hasText:'Saved records loaded.'}).waitFor();
    const views=await page.locator('#workspace-nav button').evaluateAll(buttons=>buttons.map(button=>button.dataset.view));
    for(const name of views){
     await page.locator('#workspace-nav button[data-view="'+name+'"]').click();

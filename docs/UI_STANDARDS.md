@@ -1,0 +1,48 @@
+# TCMS Education UI standards
+
+Prepared 21 December 2026 in response to the 16 December request for consistent UI/UX across TCMS modules. Frontend-only: no database, RPC, Edge Function or permission change.
+
+Until the General SDS publishes shared tokens, Module 02 follows the TCMS Portal light theme (`tcms-portal/css/styles.css?v=tcms11`). All values live as CSS custom properties at the top of `styles.css`; components use the tokens instead of hard-coded values.
+
+## Logo
+
+- The Tzu Chi mark and the **TCMS** wordmark, with "Tzu Chi Mozambique System · Module 02", appear on the Portal entry card and above the workspace title, as in the Portal header.
+- Asset: `assets/tcms-mark.webp` (320 × 173, cropped from the Portal's `tzu-blue.png` the same way the Portal crops it). It is decorative (`alt=""`) because the wordmark text sits beside it. It is also the favicon.
+
+## Colours
+
+| Token | Value | Use | Portal source |
+| --- | --- | --- | --- |
+| `--tcms-primary` | `#1763bd` | Primary buttons, stat numbers, focus ring | `--action` |
+| `--tcms-secondary` | `#147a62` | Eyebrows, selected navigation, badges | `--green` |
+| `--tcms-canvas` / `--tcms-surface` / `--tcms-soft` | `#f2f6fa` / `#fff` / `#edf3f9` | Page, cards, table headers | `--canvas` / `--surface` / `--soft` |
+| `--tcms-text` / `--tcms-muted` | `#132e49` / `#536a80` | Body and secondary text | `--text` / `--muted` |
+| `--tcms-border` / `--tcms-control` | `#dce5ee` / `#a8bacb` | Card and input borders | `--border` / `--control` |
+| `--tcms-danger` | `#b42318` | Errors | `--danger` |
+| `--tcms-success` | `#1c6b45` | Saved / loaded messages | Module |
+
+## Typography
+
+Font: `"Segoe UI", Arial, sans-serif` (Portal font). Body 16 px, line height 1.6.
+
+| Token | Size | Weight | Use |
+| --- | --- | --- | --- |
+| `--tcms-text-2xl` | clamp(1.75rem, 3.1vw, 2.5rem) | 700 | h1 page title |
+| `--tcms-text-xl` | 1.35rem | 700 | h2 section heading |
+| `--tcms-text-lg` | 1.15rem | 700 | h3 sub-heading |
+| `--tcms-text-md` | 1rem | 400 | Body, inputs (kept at 16 px to avoid iOS zoom) |
+| `--tcms-text-sm` | .875rem | 650 | Labels, buttons, navigation, table headers, helper text |
+| `--tcms-text-xs` | .75rem | 800, uppercase | Eyebrows, navigation group titles, badges |
+
+## Buttons and controls
+
+- **Primary**: filled `--tcms-primary`, white text. **Secondary** (`.secondary`): white with a primary outline. **Danger** (`.danger`): white with a red outline.
+- All buttons and inputs: 44 px minimum height, 9 px radius, .875rem / 650 button text. Cards use a 14 px radius.
+
+## Language
+
+The interface is **English only**, matching the Portal's default language (decided by the module owner, 21 Dec 2026). The partial Portuguese toggle was removed: it translated only the header, menu and dashboard while forms, tables and messages stayed English. A complete PT translation can be added later if the General SDS asks for it.
+
+## Checks
+
+`node supabase/tests/workspace-ux.cjs` asserts that the page language is `en`, that no language selector remains, that the logo loads, and that no Portuguese text is visible. The browser, login-layout and axe accessibility suites also pass.

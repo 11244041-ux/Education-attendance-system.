@@ -4,23 +4,6 @@
 const SUPABASE_URL = 'https://stzxapveaocuzbidpfng.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_C1RFQbseyrN2YRnbNZENrQ_h9oHlVL4';
 const el = id => document.getElementById(id);
-const supportedLanguages = new Set(['pt','en']);
-const requestedLanguage = new URLSearchParams(window.location.search).get('lang')?.slice(0,2).toLowerCase();
-let interfaceLanguage = supportedLanguages.has(requestedLanguage) ? requestedLanguage : 'pt';
-try { interfaceLanguage = supportedLanguages.has(localStorage.getItem('tcms-education-language')) ? localStorage.getItem('tcms-education-language') : interfaceLanguage; } catch (_) {}
-const ui = (pt,en) => interfaceLanguage==='en' ? en : pt;
-function applyInterfaceLanguage() {
-  document.documentElement.lang=interfaceLanguage==='en' ? 'en' : 'pt-MZ';
-  document.querySelectorAll('[data-i18n-pt]').forEach(node=>{ node.textContent=node.dataset['i18n'+(interfaceLanguage==='en'?'En':'Pt')]; });
-  const select=el('language-select'); if (select) select.value=interfaceLanguage;
-}
-function setInterfaceLanguage(language) {
-  if (!supportedLanguages.has(language)) return;
-  interfaceLanguage=language;
-  try { localStorage.setItem('tcms-education-language',language); } catch (_) {}
-  applyInterfaceLanguage();
-  if (typeof render==='function' && state.allowed) render();
-}
 let session = null;
 let portalGateway = null;
 let generation = 0;
@@ -260,8 +243,8 @@ function renderAttendance() {
 function render() {
   const profile = state.employee;
   el('identity').textContent = profile
-    ? profile.display_name + ' · ' + (state.roles.map(role=>(interfaceLanguage==='en' ? {administrator:'Administrator',teacher:'Teacher',staff:'Education staff'} : {administrator:'Administrador',teacher:'Professor',staff:'Equipa de Educação'})[role]||role).join(', ') || ui('Equipa de Educação','Education staff'))
-    : ui('O acesso à Educação aguarda aprovação do administrador.','Education access awaits administrator approval.');
+    ? profile.display_name + ' · ' + (state.roles.map(role=>({administrator:'Administrator',teacher:'Teacher',staff:'Education staff'})[role]||role).join(', ') || 'Education staff')
+    : 'Education access awaits administrator approval.';
   el('data-fields').hidden = !state.allowed;
   const manager = managesStudents();
   for (const id of ['students-section', 'sessions-section', 'student-records-section']) el(id).hidden = !manager;
@@ -270,7 +253,7 @@ function render() {
   const staffEditor=el('staff-attendance-form').closest('.editor-panel');
   if (staffEditor) staffEditor.hidden=!isAdmin();
   el('roles-section').hidden = !isAdmin();
-  el('staff-heading').textContent = isAdmin() ? ui('Presenças da equipa de Educação','Education staff attendance') : ui('A minha presença','My staff attendance');
+  el('staff-heading').textContent = isAdmin() ? 'Education staff attendance' : 'My staff attendance';
   el('students-body').replaceChildren();
   for (const student of state.students) tableRow('students-body', [student.student_number, student.display_name,
     catalogFind('locations',student.location_id)?.name || 'Needs location review',student.active ? 'Active' : 'Inactive'], {
@@ -345,7 +328,7 @@ async function loadData() {
     state = { allowed: true, employee, roles, employees, students, sessions, studentAttendance, staffAttendance, roleCatalog, userRoles, roleAudit, catalog };
     if (typeof workspaceDataRefreshed === 'function') workspaceDataRefreshed();
     render();
-    message('load-message', employee ? ui('Registos guardados carregados.','Saved records loaded.') : ui('Um administrador deve associar o seu registo de equipa de Educação antes de continuar.','An administrator must link your Education staff record before you can continue.'), !employee);
+    message('load-message', employee ? 'Saved records loaded.' : 'An administrator must link your Education staff record before you can continue.', !employee);
     return !!employee;
   } catch (error) {
     if (epoch === generation) {
@@ -448,8 +431,6 @@ for (const button of document.querySelectorAll('[data-cancel]')) button.addEvent
 });
 el('session-filter').addEventListener('change', renderAttendance);
 el('refresh').addEventListener('click', () => typeof refreshWorkspace === 'function' ? refreshWorkspace() : loadData());
-el('language-select').addEventListener('change',event=>setInterfaceLanguage(event.target.value));
-applyInterfaceLanguage();
 async function signOut() {
   const external = portalGateway;
   const token = session?.access_token;

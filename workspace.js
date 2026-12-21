@@ -4,20 +4,20 @@
 const workspaceUI = { view:'dashboard', tables:new Map(), rosterSession:'', roster:new Map(), dataVersion:0, rosterVersion:0 };
 function workspaceDataRefreshed() { workspaceUI.dataVersion++; }
 const workspaceViews = [
-  ['dashboard','Visão geral','Dashboard',['dashboard-section'],'all'],
-  ['students','Estudantes','Students',['students-section'],'teaching','Gestão académica'],
-  ['classes','Turmas e locais','Classes & locations',['catalog-section'],'teaching','Gestão académica'],
-  ['enrollment','Matrículas','Enrollment',['enrollment-section'],'teaching','Gestão académica'],
-  ['sessions','Sessões','Sessions',['sessions-section'],'teaching','Ensino'],
-  ['attendance','Presenças dos estudantes','Student attendance',['student-attendance-section','student-records-section'],'teaching','Ensino'],
-  ['assessments','Avaliações','Assessments',['assessment-section'],'teaching','Ensino'],
-  ['staff','Presenças da equipa','Staff attendance',['staff-attendance-section','staff-records-section'],'all','Registos'],
-  ['administration','Administração','Administration',['roles-section'],'admin','Administração']
+  ['dashboard','Dashboard',['dashboard-section'],'all'],
+  ['students','Students',['students-section'],'teaching','Academic management'],
+  ['classes','Classes & locations',['catalog-section'],'teaching','Academic management'],
+  ['enrollment','Enrollment',['enrollment-section'],'teaching','Academic management'],
+  ['sessions','Sessions',['sessions-section'],'teaching','Teaching'],
+  ['attendance','Student attendance',['student-attendance-section','student-records-section'],'teaching','Teaching'],
+  ['assessments','Assessments',['assessment-section'],'teaching','Teaching'],
+  ['staff','Staff attendance',['staff-attendance-section','staff-records-section'],'all','Records'],
+  ['administration','Administration',['roles-section'],'admin','Administration']
 ];
-const workspaceAllowed = view => state.allowed && (view[4]==='all' || (view[4]==='admin' ? isAdmin() : managesStudents()));
-for (const view of workspaceViews) for (const id of view[3]) el(id).dataset.workspaceView=view[0];
+const workspaceAllowed = view => state.allowed && (view[3]==='all' || (view[3]==='admin' ? isAdmin() : managesStudents()));
+for (const view of workspaceViews) for (const id of view[2]) el(id).dataset.workspaceView=view[0];
 
-function viewLabel(view) { return (typeof interfaceLanguage !== 'undefined' && interfaceLanguage === 'en') ? view[2] : view[1]; }
+function viewLabel(view) { return view[1]; }
 function openEditor(formId) {
   const form=el(formId), panel=form?.closest('.editor-panel');
   if (!form) return;
@@ -26,10 +26,10 @@ function openEditor(formId) {
 }
 function configureTableFirstEditors() {
   const editors=[
-    ['student-form','Novo estudante ou editar estudante'],['class-form','Nova turma'],['class-state-form','Alterar estado da turma'],
-    ['teacher-location-form','Atribuir local ao professor'],['enrollment-form','Nova matrícula ou editar matrícula'],
-    ['session-form','Nova sessão'],['legacy-link-form','Associar sessão preservada'],['assessment-form','Nova avaliação'],
-    ['mark-form','Registar ou corrigir nota'],['staff-attendance-form','Registar ou corrigir presença'],['role-form','Gerir acesso e funções']
+    ['student-form','Add or edit a student'],['class-form','Create a class'],['class-state-form','Archive or restore a class'],
+    ['teacher-location-form','Assign a teacher location'],['enrollment-form','Add or edit an enrollment'],
+    ['session-form','Create a session'],['legacy-link-form','Link a preserved session'],['assessment-form','Create an assessment'],
+    ['mark-form','Record or correct a mark'],['staff-attendance-form','Record or correct staff attendance'],['role-form','Manage access and roles']
   ];
   for (const [formId,label] of editors) {
     const form=el(formId); if (!form || form.closest('.editor-panel')) continue;
@@ -64,13 +64,13 @@ function navigateWorkspace(name, focus=true) {
     if (button.dataset.view===name) button.setAttribute('aria-current','page'); else button.removeAttribute('aria-current');
   }
   if (focus) {
-    const section=view[3].map(id=>el(id)).find(node=>!node.hidden), heading=section?.querySelector('h2');
+    const section=view[2].map(id=>el(id)).find(node=>!node.hidden), heading=section?.querySelector('h2');
     if (heading) { heading.tabIndex=-1; heading.focus({preventScroll:true}); heading.scrollIntoView({block:'start'}); }
   }
 }
 function updateBusyUI() {
   el('refresh').disabled=busy;
-  el('refresh').textContent=busy ? ui('A trabalhar…','Working…') : ui('Atualizar registos','Refresh records');
+  el('refresh').textContent=busy ? 'Working…' : 'Refresh records';
   el('data-fields').setAttribute('aria-busy',String(busy));
   el('data-fields').classList.toggle('is-loading',busy);
   for (const button of el('workspace-nav').querySelectorAll('button')) button.disabled=busy;
@@ -99,33 +99,32 @@ function renderWorkspaceUI() {
   const nav=el('workspace-nav'); nav.hidden=!state.allowed; nav.replaceChildren();
   const groups=new Map();
   for (const view of permitted) {
-    const groupName=view[5] || (view[0]==='dashboard' ? 'Visão geral' : 'Registos');
+    const groupName=view[4] || (view[0]==='dashboard' ? 'Dashboard' : 'Records');
     if (!groups.has(groupName)) {
       const group=document.createElement('div');group.className='nav-group';
       if (view[0]!=='dashboard') { const title=document.createElement('p');title.className='nav-group-title';title.textContent=groupName;group.append(title); }
       groups.set(groupName,group);nav.append(group);
     }
-    const button=document.createElement('button');button.type='button';button.textContent=view[0]==='staff'&&!isAdmin() ? (interfaceLanguage==='en' ? 'My attendance' : 'Minha presença') : viewLabel(view);button.dataset.view=view[0];
-    button.setAttribute('aria-controls',view[3][0]);button.addEventListener('click',()=>navigateWorkspace(view[0]));groups.get(groupName).append(button);
+    const button=document.createElement('button');button.type='button';button.textContent=view[0]==='staff'&&!isAdmin() ? 'My attendance' : viewLabel(view);button.dataset.view=view[0];
+    button.setAttribute('aria-controls',view[2][0]);button.addEventListener('click',()=>navigateWorkspace(view[0]));groups.get(groupName).append(button);
   }
   if (state.allowed && !permitted.some(row=>row[0]===workspaceUI.view)) workspaceUI.view='dashboard';
   const location=catalogRows('teacher_locations').find(row=>row.employee_id===state.employee?.id)?.location_id;
-  el('scope-context').textContent=state.allowed ? (isAdmin() ? ui('Acesso de administrador · Todas as três localidades','Administrator access · All three locations') :
-    isTeacher() ? ui('Local de ensino: ','Teaching location: ')+(catalogFind('locations',location)?.name || ui('Não atribuído — contacte o administrador','Not assigned — contact your administrator')) : ui('Acesso à presença pessoal','Personal attendance access')) : '';
+  el('scope-context').textContent=state.allowed ? (isAdmin() ? 'Administrator access · All three locations' :
+    isTeacher() ? 'Teaching location: '+(catalogFind('locations',location)?.name || 'Not assigned — contact your administrator') : 'Personal attendance access') : '';
   renderDashboard(); if(state.allowed)renderRoster(); enhanceTables();
   navigateWorkspace(workspaceUI.view,false);updateBusyUI();
 }
 function renderDashboard() {
-  const english=interfaceLanguage==='en';
-  el('dashboard-intro').textContent=isAdmin() ? (english ? 'Manage Education records across all three locations. Start with location and class setup.' : 'Acompanhe os registos das três localidades e comece pela configuração de turmas e locais.') :
-    isTeacher() ? (english ? 'Your assigned classes, student attendance and assessment records are available below.' : 'Consulte as suas turmas, presenças e avaliações num só lugar.') : (english ? 'Your administrator records staff attendance. You can review your own records here.' : 'Consulte o seu registo de presenças.');
+  el('dashboard-intro').textContent=isAdmin() ? ('Manage Education records across all three locations. Start with location and class setup.') :
+    isTeacher() ? ('Your assigned classes, student attendance and assessment records are available below.') : ('Your administrator records staff attendance. You can review your own records here.');
   const stats=el('dashboard-stats');stats.replaceChildren();
   const now=new Date(),today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
   const activeEnrollments=catalogRows('enrollments').filter(row=>row.status==='ACTIVE').length;
   const todaySessions=state.sessions.filter(row=>row.session_date===today).length;
-  const metrics=managesStudents() ? [[state.students.length,english?'Students in your view':'Estudantes visíveis','students'],
-    [catalogRows('classes').filter(r=>r.active).length,english?'Active classes':'Turmas ativas','classes'],[activeEnrollments,english?'Active enrollments':'Matrículas ativas','enrollment'],
-    [todaySessions,english?'Sessions today':'Sessões hoje','sessions']] : [[state.staffAttendance.length,english?'My attendance records':'Os meus registos de presença','staff']];
+  const metrics=managesStudents() ? [[state.students.length,'Students in your view','students'],
+    [catalogRows('classes').filter(r=>r.active).length,'Active classes','classes'],[activeEnrollments,'Active enrollments','enrollment'],
+    [todaySessions,'Sessions today','sessions']] : [[state.staffAttendance.length,'My attendance records','staff']];
   for (const [number,label,view] of metrics) {
     const button=document.createElement('button');button.type='button';button.className='stat-card';
     const value=document.createElement('strong'),text=document.createElement('span');value.textContent=number;text.textContent=label;
@@ -139,13 +138,13 @@ function renderDashboard() {
   if (isAdmin()) {
     const teachers=state.employees.filter(r=>r.is_teacher&&!r.location_id).length;
     const students=state.students.filter(r=>!r.location_id).length;
-    if (teachers) add(english ? teachers+' teacher(s) need a location assignment.' : teachers+' professor(es) precisam de uma atribuição de local.',english?'Assign locations':'Atribuir locais','classes');
-    if (students) add(english ? students+' preserved student profile(s) need a location review.' : students+' perfil(is) de estudantes preservados precisam de revisão de local.',english?'Review students':'Rever estudantes','students');
-    add(english?'Create classes, assign teachers and review the course catalog.':'Crie turmas, atribua professores e reveja o catálogo de cursos.',english?'Manage classes':'Gerir turmas','classes');
+    if (teachers) add(teachers+' teacher(s) need a location assignment.','Assign locations','classes');
+    if (students) add(students+' preserved student profile(s) need a location review.','Review students','students');
+    add('Create classes, assign teachers and review the course catalog.','Manage classes','classes');
   }
-  if (isTeacher() && todaySessions) add(english?'You have a session today. Review its class register before saving attendance.':'Tem uma sessão hoje. Reveja a pauta antes de guardar as presenças.',english?'Take attendance':'Registar presenças','attendance');
-  if (isTeacher() && !todaySessions) add(english?'Create or review a class session before taking attendance.':'Crie ou reveja uma sessão de turma antes de registar presenças.',english?'Review sessions':'Rever sessões','sessions');
-  if (!managesStudents()) add(english?'Review the attendance recorded for you.':'Consulte as presenças registadas para si.',english?'View my attendance':'Ver a minha presença','staff');
+  if (isTeacher() && todaySessions) add('You have a session today. Review its class register before saving attendance.','Take attendance','attendance');
+  if (isTeacher() && !todaySessions) add('Create or review a class session before taking attendance.','Review sessions','sessions');
+  if (!managesStudents()) add('Review the attendance recorded for you.','View my attendance','staff');
 }
 
 // Search/pagination apply only to records the existing server-authorized readers returned.

@@ -12,7 +12,7 @@ const fs=require('node:fs');
   const page=await browser.newPage({viewport:{width,height}});page.on('pageerror',error=>errors.push(error.message));
   const fixture=await installUXFixture(page,role);await page.goto(baseURL);
   await page.evaluate(() => window.educationPortal.setSession({ access_token: 'fictional-token', expires_in: 3600 }));
-  await page.locator('#load-message').filter({hasText:'Registos guardados carregados.'}).waitFor();
+  await page.locator('#load-message').filter({hasText:'Saved records loaded.'}).waitFor();
   return {page,fixture};
  }
  const view=(page,name)=>page.locator('#workspace-nav button[data-view="'+name+'"]').click();
@@ -21,12 +21,11 @@ const fs=require('node:fs');
    const {page,fixture}=await pageFor(role,width,width<500?844:1000);
    assert.equal(await page.locator('#dashboard-section').isVisible(),true);checks++;
    if(role==='teacher') {
-    assert.equal(await page.locator('html').getAttribute('lang'),'pt-MZ');checks++;
-    assert.equal(await page.inputValue('#language-select'),'pt');checks++;
-    await page.selectOption('#language-select','en');
+    assert.equal(await page.locator('html').getAttribute('lang'),'en');checks++;
+    assert.equal(await page.locator('#language-select').count(),0);checks++;
     assert.equal(await page.locator('#workspace-nav button[data-view="dashboard"]').textContent(),'Dashboard');checks++;
-    await page.selectOption('#language-select','pt');
-    assert.equal(await page.locator('#workspace-nav button[data-view="dashboard"]').textContent(),'Visão geral');checks++;
+    assert.equal(await page.locator('.tcms-brand img').first().evaluate(img=>img.complete&&img.naturalWidth>0),true);checks++;
+    assert.equal(/[ãçõáéíóúâêô]/i.test(await page.locator('body').innerText()),false,'interface text should be English only');checks++;
    }
    assert.equal(await page.locator('#workspace-nav button[data-view="administration"]').count(),role==='administrator'?1:0);checks++;
    assert.equal(await page.locator('#workspace-nav button[data-view="students"]').count(),role==='staff'?0:1);checks++;

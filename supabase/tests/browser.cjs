@@ -82,7 +82,7 @@ const staffRecord = { id: uid(6), employee_id: employee.id, attendance_date: '20
         await page.getByText(/Could not load records: Table missing/).waitFor();
         assert.equal(await page.locator('#data-fields').evaluate(node => node.disabled), true); checks++;
       } else {
-        await page.getByText('Registos guardados carregados.', { exact: true }).waitFor();
+        await page.getByText('Saved records loaded.', { exact: true }).waitFor();
         assert.equal(await page.locator('#student-attendance-section').evaluate(node=>!node.hidden), role === 'teacher'); checks++;
         assert.equal(await page.locator('[data-editor-for="staff-attendance-form"]').evaluate(node=>!node.hidden), role === 'administrator'); checks++;
         assert.equal(await page.locator('#students-section').evaluate(node=>!node.hidden), role !== 'staff'); checks++;
