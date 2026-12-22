@@ -154,6 +154,8 @@ for(const [lang,theme,width] of [['pt','light',360],['zh','dark',360],['zh','lig
  await card(page,'ACTIVITIES');
  for(const view of ['dashboard','activities','activity-totals','activity-setup','administration']){await go(page,view);await page.evaluate(()=>document.querySelectorAll('#data-fields section:not(.view-hidden) details').forEach(d=>d.open=true));await axe(page,`${lang} ${theme} ${width} ${view}`);
   if(view==='activities'||view==='activity-totals')await shot(page,`8-${view}-${lang}-${theme}-${width}`);
+  if(view==='administration'){const roles=await column(page,'portal-directory-body',2);ok(roles.some(t=>t.includes(lang==='pt'?'Professor':'教師')),lang+' roles translated');
+   eq(roles.filter(t=>/Teacher|Administrator|Person in charge|Education staff|School Education|Vocational Training/.test(t)),[],lang+' no English roles in People in Education');}
   const english=await page.evaluate(()=>{const out=[],walk=document.createTreeWalker(document.getElementById('workspace'),NodeFilter.SHOW_TEXT);while(walk.nextNode()){const n=walk.currentNode,p=n.parentElement;if(!p.checkVisibility()||p.closest('tbody,option,#identity,.segmented'))continue;const t=n.textContent.trim();if(/[A-Za-z]{3}/.test(t)&&/\b(the|and|of|this|your|Save|people|program|activity|visit|Record|Choose|hours|Name|Date|Action|Status)\b/.test(t))out.push(t);}return out;});
   eq(english,[],lang+' '+view+' translated');}
  clean(page);await page.context().close();}
