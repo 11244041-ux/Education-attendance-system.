@@ -440,8 +440,16 @@
     [/^(Administrator|Teacher|Person in charge) · (School Education|Vocational Training|Activities)$/, { pt: m => one('pt', m[1]) + ' · ' + one('pt', m[2]), zh: m => one('zh', m[1]) + ' · ' + one('zh', m[2]) }],
     [/^((?:Administrator|Teacher|Person in charge)(?:, (?:Administrator|Teacher|Person in charge))+)$/, { pt: m => m[1].split(', ').map(r => one('pt', r)).join(', '), zh: m => m[1].split(', ').map(r => one('zh', r)).join('、') }],
     // "Name · Administrator, Teacher": translate the role list only.
-    [/^(.+) · ((?:Administrator|Teacher|Education staff|Person in charge)(?:, (?:Administrator|Teacher|Education staff|Person in charge))*)$/, { pt: m => m[1] + ' · ' + m[2].split(', ').map(r => one('pt', r)).join(', '), zh: m => m[1] + ' · ' + m[2].split(', ').map(r => one('zh', r)).join('、') }]
+    [/^(.+) · ((?:Administrator|Teacher|Education staff|Person in charge)(?:, (?:Administrator|Teacher|Education staff|Person in charge))*)$/, { pt: m => m[1] + ' · ' + m[2].split(', ').map(r => one('pt', r)).join(', '), zh: m => m[1] + ' · ' + m[2].split(', ').map(r => one('zh', r)).join('、') }],
+    [/^(\d+) in other submodules$/, { pt: m => m[1] + ' noutros submódulos', zh: m => '其他子模組 ' + m[1] + ' 項' }],
+    // A list such as "Teacher · School Education, Education staff": translate each
+    // item; only when every item is known, so ordinary sentences are left alone.
+    [/^.+, .+$/, { pt: m => list('pt', m[0], ', '), zh: m => list('zh', m[0], '、') }]
   ];
+  function list(lang, text, joiner) {
+    const parts = text.split(', '), out = parts.map(part => translate(lang, part));
+    return out.every((value, i) => value !== parts[i]) ? out.join(joiner) : undefined;
+  }
   const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
   const lower = s => s.charAt(0).toLowerCase() + s.slice(1);
   function translate(lang, text) {
@@ -449,7 +457,7 @@
     const lead = text.match(/^\s*/)[0], trail = text.match(/\s*$/)[0], core = text.trim();
     if (!core) return text;
     let out = dict[lang].get(core);
-    if (out === undefined) for (const [re, fns] of patterns) { const m = core.match(re); if (m) { out = fns[lang](m); break; } }
+    if (out === undefined) for (const [re, fns] of patterns) { const m = core.match(re); if (m) { out = fns[lang](m); if (out !== undefined) break; } }
     return out === undefined ? text : lead + out + trail;
   }
 
