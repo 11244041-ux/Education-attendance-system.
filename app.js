@@ -11,7 +11,7 @@ let refreshPromise = null;
 let busy = false;
 let state = emptyState();
 function emptyState() {
-  return { allowed: false, employee: null, roles: [], employees: [], students: [], sessions: [], studentAttendance: [], staffAttendance: [], roleCatalog: [], userRoles: [], roleAudit: [], catalog: {} };
+  return { allowed: false, employee: null, roles: [], employees: [], students: [], sessions: [], studentAttendance: [], staffAttendance: [], roleCatalog: [], userRoles: [], roleAudit: [], catalog: {}, submodules: null, submodule: null, activityData: {}, full: null };
 }
 function message(id, text, error = false) {
   el(id).textContent = text;
@@ -21,8 +21,8 @@ function message(id, text, error = false) {
   }
 }
 const isAdmin = () => state.roles.includes('administrator');
-const isTeacher = () => state.roles.includes('teacher');
-const managesStudents = () => isAdmin() || isTeacher();
+const isTeacher = () => state.roles.includes('teacher') && academicView();
+const managesStudents = () => academicView() && (isAdmin() || isTeacher());
 
 async function transport(path, { method = 'GET', body, token, prefer } = {}) {
   let response;
@@ -67,7 +67,7 @@ function clearSession() {
   el('portal-entry').hidden = false;
   message('portal-message', '');
   el('identity').textContent = '';
-  for (const id of ['students-body', 'sessions-body', 'student-records', 'staff-records', 'user-roles-body', 'role-audit-body', 'classes-body', 'enrollments-body', 'assessments-body', 'marks-body', 'mark-history-body', 'teacher-locations-body']) el(id).replaceChildren();
+  for (const id of ['students-body', 'sessions-body', 'student-records', 'staff-records', 'user-roles-body', 'role-audit-body', 'classes-body', 'enrollments-body', 'assessments-body', 'marks-body', 'mark-history-body', 'teacher-locations-body', 'activity-body', 'activity-totals-body', 'partner-visits-body', 'activity-programs-body', 'activity-pics-body', 'submodule-cards']) el(id).replaceChildren();
   el('data-fields').hidden = true;
   for (const form of document.querySelectorAll('form')) form.reset();
   for (const field of document.querySelectorAll('input[type=hidden]')) field.value = '';
@@ -234,7 +234,7 @@ function renderAttendance() {
   const sessions = new Map(state.sessions.map(row => [row.id, row]));
   el('student-records').replaceChildren();
   const filter = el('session-filter').value;
-  const records = state.studentAttendance.filter(row => !filter || row.session_id === filter);
+  const records = state.studentAttendance.filter(row => (!filter || row.session_id === filter) && (!state.submodule || sessions.has(row.session_id)));
   for (const row of records) {
     const lesson = sessions.get(row.session_id);
     tableRow('student-records', [lesson?.title || row.session_id, lesson?.session_date,
@@ -255,7 +255,7 @@ function renderAttendance() {
 function render() {
   const profile = state.employee;
   el('identity').textContent = profile
-    ? profile.display_name + ' · ' + (state.roles.map(role=>({administrator:'Administrator',teacher:'Teacher',staff:'Education staff'})[role]||role).join(', ') || 'Education staff')
+    ? profile.display_name + ' · ' + (state.roles.map(roleName).join(', ') || 'Education staff')
     : 'Education access awaits administrator approval.';
   el('data-fields').hidden = !state.allowed;
   const manager = managesStudents();
@@ -296,11 +296,13 @@ function render() {
   choices('session-filter', state.sessions, r => r.title + ' · ' + r.session_date, 'All visible sessions');
   renderAttendance();
   choices('assign-role', state.roleCatalog.map(row => ({ id: row.code, label: row.label })), row => row.label, 'Choose role');
+  updateRoleFields();
   el('user-roles-body').replaceChildren();
-  for (const row of state.userRoles) tableRow('user-roles-body', [row.display_name || 'Portal user', row.auth_user_id, row.role], {
+  for (const row of state.userRoles) tableRow('user-roles-body', [row.display_name || 'Portal user', row.auth_user_id, row.submodule_code ? roleName(row.role) + ' · ' + submoduleName(row.submodule_code) : row.role], {
     label: 'Revoke', run: () => {
       el('target-auth-user').value = row.auth_user_id;
-      el('assign-role').value = row.role;
+      el('assign-role').value = row.role; updateRoleFields();
+      if (row.submodule_code) el('assign-submodule').value = row.submodule_code;
       el('role-action').value = 'revoke';
       if (typeof openEditor === 'function') openEditor('role-form'); else el('role-form').scrollIntoView({ block: 'center' });
       message('role-message', 'Review the selected user and role, then save to revoke access.');
@@ -308,8 +310,9 @@ function render() {
   });
   el('role-audit-body').replaceChildren();
   for (const row of state.roleAudit) tableRow('role-audit-body', [row.occurred_at, row.target_auth_user_id,
-    row.role, row.action, row.actor_auth_user_id || row.source]);
+    row.submodule_code ? roleName(row.role) + ' · ' + submoduleName(row.submodule_code) : row.role, row.action, row.actor_auth_user_id || row.source]);
   renderCatalog();
+  renderActivities();
   if (typeof renderWorkspaceUI === 'function') renderWorkspaceUI();
 }
 
@@ -330,9 +333,11 @@ async function loadData() {
       return false;
     }
     const employee = access.employee, roles = access.roles;
-    const manager = roles.some(r => ['administrator', 'teacher'].includes(r));
+    // Older databases return no submodule list; then the roles cover the whole module.
+    const held = Array.isArray(access.submodules) ? access.submodules : null, previous = state.submodule;
+    const manager = held ? held.some(row => academicCodes.includes(row.code)) : roles.some(r => ['administrator', 'teacher'].includes(r));
     const admin = roles.includes('administrator');
-    const [employees, students, sessions, studentAttendance, staffAttendance, roleCatalog, userRoles, roleAudit, catalog] = await Promise.all([
+    const [employees, students, sessions, studentAttendance, staffAttendance, roleCatalog, userRoles, roleAudit, catalog, activityData] = await Promise.all([
       readAll('employees'),
       manager ? readAll('students') : Promise.resolve([]),
       manager ? readAll('sessions') : Promise.resolve([]),
@@ -341,10 +346,12 @@ async function loadData() {
       admin ? readAll('roles') : Promise.resolve([]),
       admin ? readAll('user_roles') : Promise.resolve([]),
       admin ? readAll('role_audit') : Promise.resolve([]),
-      loadCatalog(manager)
+      loadCatalog(manager), loadActivities(held)
     ]);
     if (epoch !== generation) return false;
-    state = { allowed: true, employee, roles, employees, students, sessions, studentAttendance, staffAttendance, roleCatalog, userRoles, roleAudit, catalog };
+    state = { allowed: true, employee, roles, employees, students, sessions, studentAttendance, staffAttendance, roleCatalog, userRoles, roleAudit, catalog,
+      submodules: held, submodule: null, activityData, full: { roles, sessions, catalog } };
+    chooseSubmodule(previous);
     if (typeof workspaceDataRefreshed === 'function') workspaceDataRefreshed();
     render();
     message('load-message', employee ? 'Saved records loaded.' : 'An administrator must link your Education staff record before you can continue.', !employee);
@@ -371,9 +378,12 @@ function resetForm(id) {
   for (const field of el(id).querySelectorAll('input[type=hidden]')) field.value = '';
   const labels = { 'student-form': ['student-submit', 'Save student'],
     'student-attendance-form': ['student-attendance-submit', 'Save student attendance'],
-    'staff-attendance-form': ['staff-attendance-submit', 'Save staff attendance'] };
+    'staff-attendance-form': ['staff-attendance-submit', 'Save staff attendance'],
+    'activity-form': ['activity-submit', 'Save activity'] };
   if (labels[id]) el(labels[id][0]).textContent = labels[id][1];
   if (typeof renderCatalog === 'function') renderCatalog();
+  if (id.startsWith('activity-')) renderActivitiesAndTables();
+  if (id === 'role-form') updateRoleFields();
 }
 function bindSave(formId, messageId, action) {
   el(formId).addEventListener('submit', async event => {
@@ -441,7 +451,8 @@ bindSave('role-form', 'role-message', async () => {
   if (!isAdmin()) throw new Error('An Education administrator role is required.');
   const result = await rpc('education_assign_role', {
     p_target_auth_user_id: requiredText('target-auth-user'),
-    p_role: el('assign-role').value, p_grant: el('role-action').value === 'grant'
+    p_role: el('assign-role').value, p_grant: el('role-action').value === 'grant',
+    ...(state.submodules ? { p_submodule: el('assign-role').value === 'staff' ? null : el('assign-submodule').value } : {})
   });
   if (!result.changed) throw new Error('No change: this role is already in the requested state.');
 });

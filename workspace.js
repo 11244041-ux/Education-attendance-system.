@@ -11,10 +11,14 @@ const workspaceViews = [
   ['sessions','Sessions',['sessions-section'],'teaching','Teaching'],
   ['attendance','Student attendance',['student-attendance-section','student-records-section'],'teaching','Teaching'],
   ['assessments','Assessments',['assessment-section'],'teaching','Teaching'],
+  ['activities','Activity log',['activity-section'],'activities','Activities'],
+  ['activity-totals','Year totals',['activity-totals-section'],'activities','Activities'],
+  ['activity-setup','Programs & people',['activity-setup-section'],'activities-admin','Activities'],
   ['staff','Staff attendance',['staff-attendance-section','staff-records-section'],'all','Records'],
   ['administration','Administration',['roles-section'],'admin','Administration']
 ];
-const workspaceAllowed = view => state.allowed && (view[3]==='all' || (view[3]==='admin' ? isAdmin() : managesStudents()));
+const viewPermissions = { all:()=>true, admin:()=>isAdmin(), teaching:()=>managesStudents(), activities:()=>activitiesView(), 'activities-admin':()=>activitiesView()&&isAdmin() };
+const workspaceAllowed = view => state.allowed && viewPermissions[view[3]]();
 for (const view of workspaceViews) for (const id of view[2]) el(id).dataset.workspaceView=view[0];
 
 function viewLabel(view) { return view[1]; }
@@ -31,6 +35,7 @@ const quickActions=[
   ['students-section','student-form','Add student'],['catalog-section','class-form','Create class'],
   ['enrollment-section','enrollment-form','Enroll a student'],['sessions-section','session-form','Create session'],
   ['assessment-section','assessment-form','Create assessment'],['staff-records-section','staff-attendance-form','Record staff attendance'],
+  ['activity-section','activity-form','Record an activity'],['activity-setup-section','activity-pic-form','Assign a person in charge'],
   ['roles-section','role-form','Grant or revoke a role']
 ];
 function configureQuickActions() {
@@ -61,7 +66,9 @@ function configureTableFirstEditors() {
     ['student-form','Add or edit a student'],['class-form','Create a class'],['class-state-form','Archive or restore a class'],
     ['teacher-location-form','Assign a teacher location'],['enrollment-form','Add or edit an enrollment'],
     ['session-form','Create a session'],['legacy-link-form','Link a preserved session'],['assessment-form','Create an assessment'],
-    ['mark-form','Record or correct a mark'],['staff-attendance-form','Record or correct staff attendance'],['role-form','Manage access and roles']
+    ['mark-form','Record or correct a mark'],['staff-attendance-form','Record or correct staff attendance'],['role-form','Manage access and roles'],
+    ['course-form','Add a vocational course'],['activity-form','Record or edit an activity'],
+    ['activity-pic-form','Assign or remove a person in charge'],['activity-program-form','Add or edit an activity program']
   ];
   for (const [formId,label] of editors) {
     const form=el(formId); if (!form || form.closest('.editor-panel')) continue;
@@ -141,21 +148,31 @@ function renderWorkspaceUI() {
     const button=document.createElement('button');button.type='button';button.textContent=view[0]==='staff'&&!isAdmin() ? 'My attendance' : viewLabel(view);button.dataset.view=view[0];
     button.setAttribute('aria-controls',view[2][0]);button.addEventListener('click',()=>navigateWorkspace(view[0]));groups.get(groupName).append(button);
   }
+  renderSubmodules();
   if (state.allowed && !permitted.some(row=>row[0]===workspaceUI.view)) workspaceUI.view='dashboard';
   const location=catalogRows('teacher_locations').find(row=>row.employee_id===state.employee?.id)?.location_id;
-  el('scope-context').textContent=state.allowed ? (isAdmin() ? 'Administrator access · All three locations' :
+  el('scope-context').textContent=state.allowed ? (activitiesView() ? (isAdmin() ? 'Administrator access · All activity programs' : 'Activity programs assigned to you') :
+    state.submodules?.length>1 && !state.submodule ? 'Choose a submodule to see its records' : isAdmin() ? 'Administrator access · All three locations' :
     isTeacher() ? 'Teaching location: '+(catalogFind('locations',location)?.name || 'Not assigned — contact your administrator') : 'Personal attendance access') : '';
   renderDashboard(); if(state.allowed)renderRoster(); enhanceTables(); syncQuickActions();
   navigateWorkspace(workspaceUI.view,false);updateBusyUI();
 }
 function renderDashboard() {
-  el('dashboard-intro').textContent=isAdmin() ? ('Manage Education records across all three locations. Start with location and class setup.') :
+  if (submodules().length>1 && !state.submodule) return;
+  el('dashboard-intro').textContent=activitiesView() ? 'Record and review work outside the main programs.' : isAdmin() ? ('Manage Education records across all three locations. Start with location and class setup.') :
     isTeacher() ? ('Your assigned classes, student attendance and assessment records are available below.') : ('Your administrator records staff attendance. You can review your own records here.');
   const stats=el('dashboard-stats');stats.replaceChildren();
   const now=new Date(),today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,'0'),String(now.getDate()).padStart(2,'0')].join('-');
   const activeEnrollments=catalogRows('enrollments').filter(row=>row.status==='ACTIVE').length;
   const todaySessions=state.sessions.filter(row=>row.session_date===today).length;
-  const metrics=managesStudents() ? [[state.students.length,'Students in your view','students'],
+  const tasks=el('dashboard-tasks');tasks.replaceChildren();
+  const add=(text,label,view)=>{
+    const row=document.createElement('div'),p=document.createElement('p'),button=document.createElement('button');row.className='dashboard-task';
+    p.textContent=text;button.type='button';button.textContent=label;button.addEventListener('click',()=>navigateWorkspace(view));row.append(p,button);tasks.appendChild(row);
+  };
+  // Student profiles are shared, so inside a submodule count only its enrolled students.
+  const enrolled=new Set(catalogRows('enrollments').filter(row=>row.status==='ACTIVE').map(row=>row.student_id)).size;
+  const metrics=activitiesView() ? activityDashboard(add) : managesStudents() ? [state.submodule ? [enrolled,'Students enrolled here','enrollment'] : [state.students.length,'Students in your view','students'],
     [catalogRows('classes').filter(r=>r.active).length,'Active classes','classes'],[activeEnrollments,'Active enrollments','enrollment'],
     [todaySessions,'Sessions today','sessions']] : [[state.staffAttendance.length,'My attendance records','staff']];
   for (const [number,label,view] of metrics) {
@@ -163,13 +180,9 @@ function renderDashboard() {
     const value=document.createElement('strong'),text=document.createElement('span');value.textContent=number;text.textContent=label;
     button.append(value,text);button.addEventListener('click',()=>navigateWorkspace(view));stats.appendChild(button);
   }
-  const tasks=el('dashboard-tasks');tasks.replaceChildren();
-  const add=(text,label,view)=>{
-    const row=document.createElement('div'),p=document.createElement('p'),button=document.createElement('button');row.className='dashboard-task';
-    p.textContent=text;button.type='button';button.textContent=label;button.addEventListener('click',()=>navigateWorkspace(view));row.append(p,button);tasks.appendChild(row);
-  };
+  if (activitiesView()) return;
   if (isAdmin()) {
-    const teachers=state.employees.filter(r=>r.is_teacher&&!r.location_id).length;
+    const teachers=state.employees.filter(r=>teachesHere(r)&&!r.location_id).length;
     const students=state.students.filter(r=>!r.location_id).length;
     if (teachers) add(teachers+' teacher(s) need a location assignment.','Assign locations','classes');
     if (students) add(students+' preserved student profile(s) need a location review.','Review students','students');
@@ -202,7 +215,7 @@ function enhanceTables() {
       control={body,search,tools,count,previous,next,page:0,filters:[]};workspaceUI.tables.set(body.id,control);
       search.addEventListener('input',()=>{control.page=0;filterTable(control);});
       previous.addEventListener('click',()=>{control.page--;filterTable(control);});next.addEventListener('click',()=>{control.page++;filterTable(control);});
-      const definitions=body.id==='students-body' ? [[2,'Location'],[3,'Status']] : body.id==='classes-body' ? [[1,'Location'],[5,'Status']] : [];
+      const definitions=body.id==='students-body' ? [[2,'Location'],[3,'Status']] : body.id==='classes-body' ? [[1,'Location'],[5,'Status']] : body.id==='activity-body' ? [[1,'Program'],[2,'Activity type']] : [];
       for (const [column,name] of definitions) {
         const label=document.createElement('label'),select=document.createElement('select');select.id=body.id+'-filter-'+column;
         label.htmlFor=select.id;label.append(document.createTextNode(name),select);tools.appendChild(label);

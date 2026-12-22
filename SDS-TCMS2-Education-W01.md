@@ -31,6 +31,10 @@ An account with no Education role cannot enter or read Education records, even i
 
 Role grants/revocations are transactional and audited with the target Auth ID, role, action, authorizing Auth ID, UTC time, and source. Imported approvals are marked `import`, with no invented historical authorizer. Identical grant/revoke requests return `changed: false` and do not invent audit events. The last administrator cannot be removed. Only trusted migration/SQL administration can bootstrap an installation with no existing administrator.
 
+### Submodules (prepared, not yet live)
+
+Migration `20261222120000_education_submodules.sql` attaches every administrator, teacher and `pic` (person in charge) role to one submodule: School Education, Vocational Training or Activities. Holding one gives no access to another, and nobody can grant a role to themselves. `education_get_access()` adds `submodules: [{code,name,roles}]`, and `education_assign_role` adds `p_submodule`. New operations: `education_add_course`, `education_save_activity_program`, `education_assign_activity_pic` and `education_save_activity`. Rules, data effects and rollout: [SUBMODULES_UPGRADE.md](supabase/SUBMODULES_UPGRADE.md).
+
 ## Database/API boundary
 
 RLS remains enabled on all Education tables. Migration 003 removes direct table privileges from browser roles, including Education administrators. All application data requests use authenticated RPCs with explicit operation-level authorization and bounded pages. Security-definer RPCs use a fixed empty search path and fully qualified object names. Private helper execution/schema access is revoked from client roles. Trusted database administration remains privileged.
