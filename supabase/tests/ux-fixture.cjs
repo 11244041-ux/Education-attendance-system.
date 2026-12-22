@@ -19,6 +19,7 @@ async function installUXFixture(page,role='teacher') {
   if(url.pathname==='/auth/v1/logout')return route.fulfill({status:204});
   if(!url.pathname.startsWith('/rest/v1/rpc/'))throw Error('Unexpected direct table request');
   if(name==='education_get_access')return reply({allowed:true,employee,roles:[role]});
+  if(name==='education_list_access_requests')return reply([]);
   if(name==='education_list_records'||name==='education_domain_list'){
    fixture.reads.push(body.p_resource);
    if(fixture.failRefresh)return reply({message:'Records are temporarily unavailable'},503);

@@ -3,7 +3,8 @@ export const operations = Object.freeze(['education_get_access','education_list_
  'education_save_staff_attendance','education_assign_role','education_assign_teacher_location',
  'education_create_class','education_set_class_active','education_save_enrollment',
  'education_link_legacy_session','education_create_assessment','education_save_mark','education_portal_directory',
- 'education_add_course','education_save_activity_program','education_assign_activity_pic','education_save_activity']);
+ 'education_add_course','education_save_activity_program','education_assign_activity_pic','education_save_activity',
+ 'education_list_access_requests','education_decide_access_request']);
 const origins = new Set(['https://fernandocossa-bot.github.io']);
 export function createHandler({authenticate,dispatch}) {
  return async req => {

@@ -186,3 +186,55 @@ bindSave('activity-pic-form','activity-pic-message',async () => {
 bindSave('course-form','course-message',async () => {
   requireSaved(await rpc('education_add_course',{p_name:requiredText('course-name')}));
 });
+
+// Access requests from the Portal ------------------------------------------
+// A pending request grants nothing. Approving reuses the role rules: the role's
+// submodule must be one the administrator administers, and nobody decides their own.
+function updateRequestFields() {
+  const approve = el('request-decision').value === 'approve', role = el('request-role').value;
+  el('request-role-fields').hidden = !approve; el('request-role').disabled = !approve; el('request-role').required = approve;
+  const shown = approve && !!state.submodules && !!role && role !== 'staff';
+  const allowed = submodules().filter(row => administers(row.code) && (role !== 'teacher' || row.code !== 'ACTIVITIES') && (role !== 'pic' || row.code === 'ACTIVITIES'));
+  choices('request-submodule',allowed.map(row => ({id:row.code})),row => submoduleName(row.id),'Choose submodule');
+  if (allowed.length === 1) el('request-submodule').value = allowed[0].code;
+  el('request-submodule-field').hidden = !shown; el('request-submodule').disabled = !shown; el('request-submodule').required = shown;
+}
+const requestStatus = { PENDING:'Pending', APPROVED:'Approved', REJECTED:'Rejected' };
+function renderAccessRequests() {
+  const available = Array.isArray(state.accessRequests);
+  el('access-requests-body').closest('.scroll').hidden = !available;
+  const panel = el('request-form').closest('.editor-panel') || el('request-form'); panel.hidden = !available;
+  el('access-requests-body').replaceChildren();
+  choices('request-role', state.roleCatalog.map(row => ({ id: row.code, label: row.label })), row => row.label, 'Choose role');
+  updateRequestFields();
+  if (!available) return;
+  for (const row of state.accessRequests) {
+    const name = row.display_label || 'Portal user (name not sent)';
+    const status = requestStatus[row.status] + (row.status !== 'PENDING' && row.decided_by_name ? ' · ' + row.decided_by_name : '');
+    tableRow('access-requests-body', [name, row.requested_at, status], row.status === 'PENDING' && !row.own_request ? {
+      label: 'Review', run: () => {
+        el('request-id').value = row.id;
+        el('request-person').textContent = 'Request for ' + name + ', sent ' + row.requested_at + ' (UTC).';
+        el('request-decision').value = 'approve'; updateRequestFields();
+        if (typeof openEditor === 'function') openEditor('request-form', true); else el('request-form').scrollIntoView({ block: 'center' });
+      }
+    } : null);
+  }
+  if (!state.accessRequests.length) tableRow('access-requests-body', ['No requests yet.', '', '']);
+}
+el('request-decision').addEventListener('change',updateRequestFields);
+el('request-role').addEventListener('change',updateRequestFields);
+el('request-form').addEventListener('reset',() => setTimeout(() => {
+  el('request-person').textContent = 'Choose Review on a pending request.'; updateRequestFields();
+}));
+bindSave('request-form','request-message',async () => {
+  if (!isAdmin()) throw new Error('An Education administrator role is required.');
+  if (!el('request-id').value) throw new Error('Choose Review on a pending request first.');
+  const approve = el('request-decision').value === 'approve', role = el('request-role').value;
+  await rpc('education_decide_access_request', {
+    p_request_id: el('request-id').value, p_approve: approve,
+    p_role: approve ? role : null,
+    p_submodule: approve && state.submodules && role !== 'staff' ? el('request-submodule').value : null,
+    p_note: el('request-note').value.trim() || null
+  });
+});

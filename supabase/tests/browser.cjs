@@ -51,6 +51,7 @@ const staffRecord = { id: uid(6), employee_id: employee.id, attendance_date: '20
           };
           return reply(catalog[body.p_resource] || []);
         }
+        if (name === 'education_list_access_requests') return reply([]);
         if (name !== 'education_list_records') {
           writes.push({ rpc: name, body });
           if (failMark && name==='education_save_mark') return route.fulfill({status:409,contentType:'application/json',body:JSON.stringify({code:'40001',message:'Mark changed. Refresh before correcting.'})});

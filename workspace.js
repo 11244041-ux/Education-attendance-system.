@@ -66,7 +66,7 @@ function configureTableFirstEditors() {
     ['student-form','Add or edit a student'],['class-form','Create a class'],['class-state-form','Archive or restore a class'],
     ['teacher-location-form','Assign a teacher location'],['enrollment-form','Add or edit an enrollment'],
     ['session-form','Create a session'],['legacy-link-form','Link a preserved session'],['assessment-form','Create an assessment'],
-    ['mark-form','Record or correct a mark'],['staff-attendance-form','Record or correct staff attendance'],['role-form','Manage access and roles'],
+    ['mark-form','Record or correct a mark'],['staff-attendance-form','Record or correct staff attendance'],['request-form','Review an access request'],['role-form','Manage access and roles'],
     ['course-form','Add a vocational course'],['activity-form','Record or edit an activity'],
     ['activity-pic-form','Assign or remove a person in charge'],['activity-program-form','Add or edit an activity program']
   ];

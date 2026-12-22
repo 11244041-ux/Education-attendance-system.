@@ -117,11 +117,34 @@ await page.click('.submodule-back');await card(page,'SCHOOL');await go(page,'att
 await page.click('.submodule-back');await card(page,'VOCATIONAL');await go(page,'attendance');eq(await column(page,'student-records',4),['Late']);
 await page.click('#refresh');await page.waitForFunction(()=>document.getElementById('operation-message').textContent.startsWith('Records refreshed'));eq(await page.locator('#dashboard-heading').textContent(),'Vocational Training');clean(page);await page.context().close();
 
+// Portal access requests: the Portal sends people, an administrator approves or rejects.
+const sendFromPortal=async(n,label)=>{await db.exec('begin;set local role service_role');try{await db.query('select public.education_register_portal_request($1,$2,$3)',[uid(100+n),label,uid(999)]);await db.exec('commit');}catch(e){await db.exec('rollback');throw e;}};
+await sendFromPortal(6,'Fictional Newcomer');await sendFromPortal(7,'Fictional Visitor');await sendFromPortal(8,'Fictional Waiting');
+page=await open(8);await page.waitForFunction(()=>document.getElementById('load-message').textContent.includes('access request has been received'));
+eq(await page.locator('#workspace-nav button').count(),0);clean(page);await page.context().close();
+page=await open(1);await go(page,'administration');
+eq(await column(page,'access-requests-body',3),['Pending','Pending','Pending']);
+const review=async name=>{await page.locator('#access-requests-body tr',{hasText:name}).getByRole('button',{name:'Review'}).click();ok((await page.locator('#request-person').textContent()).includes(name));};
+await review('Fictional Newcomer');await page.selectOption('#request-role','teacher');
+eq((await page.locator('#request-submodule option').allTextContents()).slice(1),['School Education','Vocational Training']);
+await page.selectOption('#request-submodule','VOCATIONAL');await axe(page,'access request review');await shot(page,'9-access-request');
+await page.click('#request-form button[type=submit]');await saved(page);
+ok((await column(page,'access-requests-body',3)).includes('Approved · Fictional Admin'));
+ok((await page.locator('#user-roles-body tr',{hasText:'Fictional Newcomer'}).textContent()).includes('Teacher · Vocational Training'));
+await review('Fictional Visitor');await page.selectOption('#request-decision','reject');ok(!await page.locator('#request-role').isVisible());
+await page.fill('#request-note','Not on the Education team');await page.click('#request-form button[type=submit]');await saved(page);
+ok((await column(page,'access-requests-body',3)).includes('Rejected · Fictional Admin'));
+eq(await page.locator('#access-requests-body tr',{hasText:'Fictional Visitor'}).getByRole('button').count(),0);
+clean(page);await page.context().close();
+page=await open(6);await page.waitForFunction(()=>document.getElementById('load-message').textContent==='Saved records loaded.');
+eq(await page.locator('.submodule-card').count(),0);ok((await nav(page)).includes('Classes & locations'));clean(page);await page.context().close();
+page=await open(7);await page.waitForFunction(()=>document.getElementById('load-message').textContent.includes('was not approved'));clean(page);await page.context().close();
+
 // Phone, dark, and both other languages: nothing on the new screens is left in English.
 for(const [lang,theme,width] of [['pt','light',360],['zh','dark',360],['zh','light',1366]]){
  page=await open(1,{viewport:{width,height:740},query:`/?lang=${lang}&theme=${theme}`});eq((await page.locator('.submodule-card').allTextContents()).filter(t=>/Education|Training|Activities/.test(t)),[]);await axe(page,lang+' entry');await shot(page,`7-entry-${lang}-${theme}-${width}`);
  await card(page,'ACTIVITIES');
- for(const view of ['dashboard','activities','activity-totals','activity-setup']){await go(page,view);await page.evaluate(()=>document.querySelectorAll('#data-fields section:not(.view-hidden) details').forEach(d=>d.open=true));await axe(page,`${lang} ${theme} ${width} ${view}`);
+ for(const view of ['dashboard','activities','activity-totals','activity-setup','administration']){await go(page,view);await page.evaluate(()=>document.querySelectorAll('#data-fields section:not(.view-hidden) details').forEach(d=>d.open=true));await axe(page,`${lang} ${theme} ${width} ${view}`);
   if(view==='activities'||view==='activity-totals')await shot(page,`8-${view}-${lang}-${theme}-${width}`);
   const english=await page.evaluate(()=>{const out=[],walk=document.createTreeWalker(document.getElementById('workspace'),NodeFilter.SHOW_TEXT);while(walk.nextNode()){const n=walk.currentNode,p=n.parentElement;if(!p.checkVisibility()||p.closest('tbody,option,#identity,.segmented'))continue;const t=n.textContent.trim();if(/[A-Za-z]{3}/.test(t)&&/\b(the|and|of|this|your|Save|people|program|activity|visit|Record|Choose|hours|Name|Date|Action|Status)\b/.test(t))out.push(t);}return out;});
   eq(english,[],lang+' '+view+' translated');}

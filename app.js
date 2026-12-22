@@ -11,7 +11,7 @@ let refreshPromise = null;
 let busy = false;
 let state = emptyState();
 function emptyState() {
-  return { allowed: false, employee: null, roles: [], employees: [], students: [], sessions: [], studentAttendance: [], staffAttendance: [], roleCatalog: [], userRoles: [], roleAudit: [], catalog: {}, submodules: null, submodule: null, activityData: {}, full: null };
+  return { allowed: false, employee: null, roles: [], employees: [], students: [], sessions: [], studentAttendance: [], staffAttendance: [], roleCatalog: [], userRoles: [], roleAudit: [], accessRequests: [], catalog: {}, submodules: null, submodule: null, activityData: {}, full: null };
 }
 function message(id, text, error = false) {
   el(id).textContent = text;
@@ -67,7 +67,7 @@ function clearSession() {
   el('portal-entry').hidden = false;
   message('portal-message', '');
   el('identity').textContent = '';
-  for (const id of ['students-body', 'sessions-body', 'student-records', 'staff-records', 'user-roles-body', 'role-audit-body', 'classes-body', 'enrollments-body', 'assessments-body', 'marks-body', 'mark-history-body', 'teacher-locations-body', 'activity-body', 'activity-totals-body', 'partner-visits-body', 'activity-programs-body', 'activity-pics-body', 'submodule-cards']) el(id).replaceChildren();
+  for (const id of ['students-body', 'sessions-body', 'student-records', 'staff-records', 'user-roles-body', 'role-audit-body', 'access-requests-body', 'classes-body', 'enrollments-body', 'assessments-body', 'marks-body', 'mark-history-body', 'teacher-locations-body', 'activity-body', 'activity-totals-body', 'partner-visits-body', 'activity-programs-body', 'activity-pics-body', 'submodule-cards']) el(id).replaceChildren();
   el('data-fields').hidden = true;
   for (const form of document.querySelectorAll('form')) form.reset();
   for (const field of document.querySelectorAll('input[type=hidden]')) field.value = '';
@@ -144,6 +144,18 @@ async function readAll(resource, domain = false) {
     result.push(...rows);
     if (!rows.length) return result;
     offset += rows.length;
+  }
+}
+
+// Older databases have no access requests; the table is then hidden.
+async function readAccessRequests() {
+  try {
+    const rows = await rpc('education_list_access_requests');
+    if (!Array.isArray(rows)) throw new Error('The database returned an unexpected response.');
+    return rows;
+  } catch (error) {
+    if (error.code === '22023' || error.status === 400 || error.status === 404) return null;
+    throw error;
   }
 }
 
@@ -311,6 +323,7 @@ function render() {
   el('role-audit-body').replaceChildren();
   for (const row of state.roleAudit) tableRow('role-audit-body', [row.occurred_at, row.target_auth_user_id,
     row.submodule_code ? roleName(row.role) + ' · ' + submoduleName(row.submodule_code) : row.role, row.action, row.actor_auth_user_id || row.source]);
+  if (typeof renderAccessRequests === 'function') renderAccessRequests();
   renderCatalog();
   renderActivities();
   if (typeof renderWorkspaceUI === 'function') renderWorkspaceUI();
@@ -329,7 +342,9 @@ async function loadData() {
     if (!access.allowed) {
       if (typeof resetWorkspaceUI === 'function') resetWorkspaceUI();
       state = emptyState(); render();
-      message('load-message', 'Education access has not been approved. Ask your Education administrator for a role.');
+      message('load-message', access.request_status === 'pending' ? 'Your access request has been received. An Education administrator must approve it before you can continue.'
+        : access.request_status === 'rejected' ? 'Your Education access request was not approved. Contact your Education administrator.'
+        : 'Education access has not been approved. Ask your Education administrator for a role.');
       return false;
     }
     const employee = access.employee, roles = access.roles;
@@ -337,7 +352,7 @@ async function loadData() {
     const held = Array.isArray(access.submodules) ? access.submodules : null, previous = state.submodule;
     const manager = held ? held.some(row => academicCodes.includes(row.code)) : roles.some(r => ['administrator', 'teacher'].includes(r));
     const admin = roles.includes('administrator');
-    const [employees, students, sessions, studentAttendance, staffAttendance, roleCatalog, userRoles, roleAudit, catalog, activityData] = await Promise.all([
+    const [employees, students, sessions, studentAttendance, staffAttendance, roleCatalog, userRoles, roleAudit, accessRequests, catalog, activityData] = await Promise.all([
       readAll('employees'),
       manager ? readAll('students') : Promise.resolve([]),
       manager ? readAll('sessions') : Promise.resolve([]),
@@ -346,10 +361,11 @@ async function loadData() {
       admin ? readAll('roles') : Promise.resolve([]),
       admin ? readAll('user_roles') : Promise.resolve([]),
       admin ? readAll('role_audit') : Promise.resolve([]),
+      admin ? readAccessRequests() : Promise.resolve([]),
       loadCatalog(manager), loadActivities(held)
     ]);
     if (epoch !== generation) return false;
-    state = { allowed: true, employee, roles, employees, students, sessions, studentAttendance, staffAttendance, roleCatalog, userRoles, roleAudit, catalog,
+    state = { allowed: true, employee, roles, employees, students, sessions, studentAttendance, staffAttendance, roleCatalog, userRoles, roleAudit, accessRequests, catalog,
       submodules: held, submodule: null, activityData, full: { roles, sessions, catalog } };
     chooseSubmodule(previous);
     if (typeof workspaceDataRefreshed === 'function') workspaceDataRefreshed();
