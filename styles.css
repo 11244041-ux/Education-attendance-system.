@@ -328,3 +328,13 @@ td button:not(.secondary):hover:not(:disabled) { background: var(--tcms-soft); c
   .table-tools label, .table-tools label:first-child { flex: 1 1 100%; }
   .empty-state { text-align: left; }
 }
+
+/* Submodule entry and activity log */
+.submodule-cards { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,230px),1fr)); gap: 14px; margin: 22px 0; }
+.submodule-cards[hidden] { display: none; }
+.submodule-card { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 8px; margin: 0; padding: 22px 20px; min-height: 150px; border: 1px solid var(--tcms-border); border-radius: var(--tcms-radius-card); background: var(--tcms-soft); color: var(--tcms-text); text-align: left; font-weight: var(--tcms-weight-regular); }
+.submodule-card:hover:not(:disabled) { background: var(--tcms-secondary-soft); border-color: var(--tcms-secondary); color: var(--tcms-text); }
+.submodule-card strong { font-size: 1.25rem; line-height: 1.3; color: var(--tcms-primary); }
+.submodule-role { margin-top: auto; color: var(--tcms-muted); font-size: var(--tcms-text-sm); }
+.count-fields { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,150px),1fr)); gap: 0 14px; margin: 16px 0; padding: 8px 14px 14px; border: 1px solid var(--tcms-border); border-radius: 10px; }
+.count-fields legend { padding: 0 6px; font-weight: var(--tcms-weight-bold); }

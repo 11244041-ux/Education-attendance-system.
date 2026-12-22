@@ -37,7 +37,7 @@ function updateClassFields() {
   el('class-grade').disabled = !cram; el('class-grade').required = cram;
   el('class-shift').disabled = !cram; el('class-shift').required = cram;
   choices('class-course',catalogRows('courses').filter(row => row.program_code === el('class-program').value),row => row.name,'Choose course');
-  choices('class-teacher',state.employees.filter(row => row.is_teacher && row.location_id === el('class-location').value),row => row.display_name,'Choose teacher at this location');
+  choices('class-teacher',state.employees.filter(row => teachesHere(row) && row.location_id === el('class-location').value),row => row.display_name,'Choose teacher at this location');
 }
 function updateEnrollmentFields() {
   const editing = !!el('enrollment-id').value;
@@ -52,7 +52,7 @@ function updateEnrollmentFields() {
 function updateAssessmentFields() {
   const lesson = catalogFind('classes',el('assessment-class').value);
   choices('assessment-subject',catalogRows('subjects').filter(row => row.program_code === lesson?.program_code &&
-    (lesson?.program_code === 'CRAM' || row.course_id === lesson?.course_id)),row => row.name,'Choose class subject');
+    (row.course_id || null) === (lesson?.course_id || null)),row => row.name,'Choose class subject');
   const assessment = catalogFind('assessments',el('mark-assessment').value);
   choices('mark-enrollment',catalogRows('enrollments').filter(row => row.class_id === assessment?.class_id && catalogEligible(row,assessment?.assessment_date)),
     catalogEnrollmentLabel,'Choose eligible student');
@@ -71,6 +71,7 @@ function renderCatalog() {
   for (const formId of ['assessment-form','mark-form']) {
     const panel=el(formId)?.closest('.editor-panel'); if (panel) panel.hidden=!isTeacher();
   }
+  const coursePanel = el('course-form').closest('.editor-panel'); if (coursePanel) coursePanel.hidden = !admin || state.submodule !== 'VOCATIONAL';
   el('legacy-link-section').hidden = !admin;
   choices('legacy-session',state.sessions.filter(row=>!row.class_id),row=>row.title+' · '+row.session_date,'Choose preserved session');
   updateLegacyClass();
@@ -82,7 +83,7 @@ function renderCatalog() {
   choices('student-location',locations,row => row.name,'Choose student location');
   if (!admin && ownLocation) el('student-location').value = ownLocation;
   el('student-location').disabled = !admin;
-  choices('location-teacher',state.employees.filter(row => row.is_teacher),row => row.display_name,'Choose teacher');
+  choices('location-teacher',state.employees.filter(teachesHere),row => row.display_name,'Choose teacher');
   choices('teacher-location',locations,row => row.name,'Choose location');
   choices('class-location',locations,row => row.name,'Choose location');
   choices('class-program',catalogRows('programs').map(row => ({ ...row,id:row.code })),row => row.name,'Choose program');
@@ -101,7 +102,8 @@ function renderCatalog() {
   for (const row of catalogRows('teacher_locations')) tableRow('teacher-locations-body',[
     state.employees.find(e => e.id === row.employee_id)?.display_name || row.employee_id,catalogFind('locations',row.location_id)?.name]);
   for (const row of classes) tableRow('classes-body',[row.name,catalogFind('locations',row.location_id)?.name,
-    row.program_code === 'VOCATIONAL' ? catalogFind('courses',row.course_id)?.name : 'Cram · Grade ' + row.grade_level + ' · ' + row.shift,
+    row.program_code === 'VOCATIONAL' ? catalogFind('courses',row.course_id)?.name : row.program_code === 'CRAM' ? 'Cram · Grade ' + row.grade_level + ' · ' + row.shift
+      : catalogRows('programs').find(item => item.code === row.program_code)?.name || row.program_code,
     row.academic_year,state.employees.find(e => e.id === row.teacher_id)?.display_name || row.teacher_id,row.active ? 'Active' : 'Archived']);
   for (const row of catalogRows('enrollments')) tableRow('enrollments-body',[row.student_name,catalogClassName(row.class_id),row.status,row.enrolled_on,row.ended_on], {
     label:'Edit',run:() => {
@@ -139,10 +141,10 @@ bindSave('legacy-link-form','legacy-link-message',async () => {
   await rpc('education_link_legacy_session',{p_session_id:el('legacy-session').value,p_class_id:el('legacy-class').value});
 });
 bindSave('class-form','class-message',async () => {
-  const vocational = el('class-program').value === 'VOCATIONAL';
+  const vocational = el('class-program').value === 'VOCATIONAL', cram = el('class-program').value === 'CRAM';
   requireSaved(await rpc('education_create_class',{p_name:requiredText('class-name'),p_location_id:el('class-location').value,
     p_program_code:el('class-program').value,p_course_id:vocational ? el('class-course').value : null,
-    p_grade_level:vocational ? null : Number(el('class-grade').value),p_shift:vocational ? null : el('class-shift').value,
+    p_grade_level:cram ? Number(el('class-grade').value) : null,p_shift:cram ? el('class-shift').value : null,
     p_academic_year:Number(el('class-year').value),p_teacher_id:el('class-teacher').value}));
 });
 bindSave('class-state-form','class-state-message',async () => {

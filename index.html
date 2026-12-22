@@ -6,12 +6,13 @@
   <meta name="theme-color" content="#f2f6fa">
   <link rel="icon" href="assets/tcms-mark.webp" type="image/webp">
   <title>TCMS · Education and Vocational Training</title>
-  <link rel="stylesheet" href="styles.css?v=20261222-pref1">
-  <script src="preferences.js?v=20261222-pref1"></script>
-  <script src="i18n.js?v=20261222-pref1"></script>
-  <script src="app.js?v=20261222-pref1" defer></script>
-  <script src="catalog.js?v=20261222-pref1" defer></script>
-  <script src="workspace.js?v=20261222-pref1" defer></script>
+  <link rel="stylesheet" href="styles.css?v=20261222-sub1">
+  <script src="preferences.js?v=20261222-sub1"></script>
+  <script src="i18n.js?v=20261222-sub1"></script>
+  <script src="app.js?v=20261222-sub1" defer></script>
+  <script src="catalog.js?v=20261222-sub1" defer></script>
+  <script src="submodules.js?v=20261222-sub1" defer></script>
+  <script src="workspace.js?v=20261222-sub1" defer></script>
   <script src="integration/portal-frame.js?v=20261209-portal1" defer></script>
 </head>
 <body class="auth-view">
@@ -36,7 +37,7 @@
     <nav id="workspace-nav" class="workspace-nav" aria-label="Education sections" hidden></nav>
     <fieldset id="data-fields" disabled hidden tabindex="-1">
       <legend class="sr-only">Education records</legend>
-      <section id="dashboard-section" data-workspace-view="dashboard"><div class="section-heading"><div><p class="eyebrow">Overview</p><h2 tabindex="-1">Your Education workspace</h2></div><span class="data-scope">Authorized data</span></div><p id="dashboard-intro"></p><div id="dashboard-stats" class="dashboard-stats"></div><div id="dashboard-tasks" class="dashboard-tasks"></div></section>
+      <section id="dashboard-section" data-workspace-view="dashboard"><div class="section-heading"><div><p id="submodule-eyebrow" class="eyebrow">Overview</p><h2 id="dashboard-heading" tabindex="-1">Your Education workspace</h2></div><span class="data-scope">Authorized data</span></div><p id="dashboard-intro"></p><div id="submodule-cards" class="submodule-cards" hidden></div><div id="dashboard-stats" class="dashboard-stats"></div><div id="dashboard-tasks" class="dashboard-tasks"></div></section>
       <section id="catalog-section" hidden>
         <h2>Programs, locations and classes</h2>
         <p id="catalog-summary" class="muted"></p>
@@ -64,6 +65,12 @@
             <button type="submit">Create class</button>
             <p id="class-message" class="message" role="status" aria-live="polite"></p>
           </form>
+          <form id="course-form">
+            <label for="course-name">Course name</label><input id="course-name" maxlength="80" required>
+            <p class="muted">The course also gets a subject with the same name for its assessments.</p>
+            <button type="submit">Save course</button>
+            <p id="course-message" class="message" role="status" aria-live="polite"></p>
+          </form>
           <h3>Archive or restore a class</h3>
           <form id="class-state-form">
             <label for="class-state-id">Class</label><select id="class-state-id" required></select>
@@ -75,6 +82,59 @@
         </div>
         <div class="scroll"><table><caption>Visible classes</caption><thead><tr><th scope="col">Class</th><th scope="col">Location</th><th scope="col">Program / course or grade</th><th scope="col">Year</th><th scope="col">Teacher</th><th scope="col">Status</th></tr></thead><tbody id="classes-body"></tbody></table></div>
       </section>
+      <section id="activity-section" hidden>
+        <h2>Activity log</h2>
+        <p class="muted">Work outside the main programs, recorded by the person in charge. Do not write participants' names or health details here.</p>
+        <form id="activity-form">
+          <input id="activity-id" type="hidden"><input id="activity-revision" type="hidden">
+          <label for="activity-program">Program</label><select id="activity-program" required></select>
+          <label for="activity-type">Activity type</label><select id="activity-type" required data-static></select>
+          <label for="activity-date">Date</label><input id="activity-date" type="date" min="2020-01-01" required>
+          <label for="activity-place">Place</label><input id="activity-place" maxlength="120" required>
+          <label for="activity-hours">Hours</label><input id="activity-hours" type="number" min="0.25" max="100" step="0.25" inputmode="decimal" required>
+          <fieldset class="count-fields"><legend>People who took part</legend>
+            <div><label for="activity-staff">Staff</label><input id="activity-staff" type="number" min="0" max="100000" step="1" inputmode="numeric" placeholder="0"></div><div><label for="activity-volunteers">Volunteers</label><input id="activity-volunteers" type="number" min="0" max="100000" step="1" inputmode="numeric" placeholder="0"></div><div><label for="activity-teachers">Teachers</label><input id="activity-teachers" type="number" min="0" max="100000" step="1" inputmode="numeric" placeholder="0"></div>
+            <div><label for="activity-students">Students</label><input id="activity-students" type="number" min="0" max="100000" step="1" inputmode="numeric" placeholder="0"></div><div><label for="activity-parents">Parents and officials</label><input id="activity-parents" type="number" min="0" max="100000" step="1" inputmode="numeric" placeholder="0"></div><div><label for="activity-community">Community members</label><input id="activity-community" type="number" min="0" max="100000" step="1" inputmode="numeric" placeholder="0"></div>
+          </fieldset>
+          <label for="activity-partner">Partner organization</label><input id="activity-partner" maxlength="120">
+          <label for="activity-involvement">How the partner was involved</label><input id="activity-involvement" maxlength="300">
+          <p id="activity-partner-hint" class="muted" hidden>A partner visit needs the partner and their involvement.</p>
+          <label for="activity-notes">Notes (optional)</label><input id="activity-notes" maxlength="500">
+          <div id="activity-active-field" hidden><label for="activity-active">Record status</label><select id="activity-active" data-static><option value="true">Active</option><option value="false">Archived</option></select></div>
+          <button id="activity-submit" type="submit">Save activity</button>
+          <button type="button" class="secondary" data-cancel="activity-form">Clear / cancel edit</button>
+          <p id="activity-message" class="message" role="status" aria-live="polite"></p>
+        </form>
+        <div class="scroll"><table><caption>Recorded activities</caption><thead><tr><th scope="col">Date</th><th scope="col">Program</th><th scope="col">Activity type</th><th scope="col">Place</th><th scope="col">Hours</th><th scope="col">Beneficiaries</th><th scope="col">Volunteers</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead><tbody id="activity-body"></tbody></table></div>
+      </section>
+      <section id="activity-totals-section" hidden>
+        <h2>Year totals</h2>
+        <p class="muted">Beneficiaries are students, parents and officials, and community members. Someone who joins two activities is counted twice. Archived records are not counted.</p>
+        <label for="activity-year">Year</label><select id="activity-year"></select>
+        <div class="scroll"><table><caption>Totals by program</caption><thead><tr><th scope="col">Program</th><th scope="col">Sessions</th><th scope="col">Hours</th><th scope="col">Beneficiaries</th><th scope="col">Volunteers</th><th scope="col">Home visits</th><th scope="col">Partner visits</th></tr></thead><tbody id="activity-totals-body"></tbody></table></div>
+        <div class="scroll"><table><caption>Partner involvement</caption><thead><tr><th scope="col">Partner organization</th><th scope="col">Date</th><th scope="col">How the partner was involved</th><th scope="col">Program</th></tr></thead><tbody id="partner-visits-body"></tbody></table></div>
+      </section>
+      <section id="activity-setup-section" hidden>
+        <h2>Activity programs and people in charge</h2>
+        <p class="muted">First give someone the Person in charge role in Administration. Then assign their programs here. They do not need to be a teacher.</p>
+        <form id="activity-pic-form">
+          <label for="pic-employee">Person in charge</label><select id="pic-employee" required></select>
+          <label for="pic-action">Action</label><select id="pic-action" data-static><option value="assign">Assign</option><option value="remove">Remove</option></select>
+          <label for="pic-program">Program</label><select id="pic-program" required></select>
+          <button type="submit">Save assignment</button>
+          <p id="activity-pic-message" class="message" role="status" aria-live="polite"></p>
+        </form>
+        <form id="activity-program-form">
+          <input id="activity-program-id" type="hidden">
+          <label for="activity-program-name">Program name</label><input id="activity-program-name" maxlength="80" required>
+          <label for="activity-program-active">Status</label><select id="activity-program-active" data-static><option value="true">Active</option><option value="false">Archived</option></select>
+          <button type="submit">Save program</button>
+          <button type="button" class="secondary" data-cancel="activity-program-form">Clear / cancel edit</button>
+          <p id="activity-program-message" class="message" role="status" aria-live="polite"></p>
+        </form>
+        <div class="scroll"><table><caption>People in charge</caption><thead><tr><th scope="col">Person in charge</th><th scope="col">Program</th><th scope="col">Action</th></tr></thead><tbody id="activity-pics-body"></tbody></table></div>
+        <div class="scroll"><table><caption>Activity programs</caption><thead><tr><th scope="col">Program</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead><tbody id="activity-programs-body"></tbody></table></div>
+      </section>
       <section id="roles-section" hidden>
         <h2>Education access and roles</h2>
         <p>Approve an existing Portal account for this module. Other modules' permissions are unchanged.</p>
@@ -83,6 +143,7 @@
           <input id="target-auth-user" required pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}" placeholder="Existing Education account UUID">
           <p class="muted">Use the verified account ID from the Education project. Portal identity mapping is managed separately.</p>
           <label for="assign-role">Education role</label><select id="assign-role" required></select>
+          <div id="assign-submodule-field" hidden><label for="assign-submodule">Submodule</label><select id="assign-submodule"></select></div>
           <label for="role-action">Action</label><select id="role-action" data-static><option value="grant">Grant role</option><option value="revoke">Revoke role</option></select>
           <button type="submit">Save role change</button>
           <p id="role-message" class="message" role="status" aria-live="polite"></p>

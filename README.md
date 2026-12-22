@@ -18,7 +18,7 @@ Open the local server in a browser. A direct visit displays instructions to open
 
 ## Architecture
 
-`index.html`, `styles.css`, `app.js`, `catalog.js`, and `workspace.js` contain the UI, styles, and behavior. The browser uses Supabase Auth plus authenticated RPCs under `/rest/v1/rpc/`; it never requests database tables directly. The Python server only serves files; records are stored remotely. The old `training_sessions`/`attendance_records` records are not used or migrated.
+`index.html`, `styles.css`, `app.js`, `catalog.js`, `submodules.js`, and `workspace.js` contain the UI, styles, and behavior. The browser uses Supabase Auth plus authenticated RPCs under `/rest/v1/rpc/`; it never requests database tables directly. The Python server only serves files; records are stored remotely. The old `training_sessions`/`attendance_records` records are not used or migrated.
 
 The Supabase URL and browser publishable key are constants in `app.js`; the app does not read environment variables. Publishable keys are intended for browser use. RLS stays enabled, browser table grants are revoked, and RPCs explicitly enforce identity, module membership, and operation permissions. Never put service-role keys or other privileged credentials in the frontend. Confirm this project is the team's agreed development project before changing configuration.
 
@@ -26,7 +26,11 @@ The Supabase URL and browser publishable key are constants in `app.js`; the app 
 
 The prepared migration-004 release adds Ndeja, Kura, Metuchira; Vocational Training and Cram School; Electricity, Mechanics, Sewing, Bakery; Cram grades 1–8 and shifts; enrollment; and 0–20 assessments. Each teacher has one assigned location, while administrators manage all three. Assigned teachers enter marks and administrators read them. Enrollment dates control attendance/mark eligibility. Corrections use mark revisions and audit history. See [catalog setup, API, and ER diagram](supabase/CATALOG_UPGRADE.md).
 
-Existing records are preserved. Administrators explicitly classify older students/sessions; no location is guessed. New classes and enrollments must be established before teaching workflows can write records. The current webpage requires index.html, app.js, catalog.js, workspace.js, styles.css, and assets/, and migration 004.
+Existing records are preserved. Administrators explicitly classify older students/sessions; no location is guessed. New classes and enrollments must be established before teaching workflows can write records. The current webpage requires index.html, app.js, catalog.js, submodules.js, workspace.js, styles.css, and assets/, and migration 004.
+
+## Submodules
+
+Education has three submodules: School Education, Vocational Training and Activities. Each administrator, teacher or person-in-charge role belongs to one of them. This needs migration `20261222120000_education_submodules.sql`; without it the module works as one workspace. See [submodules, data effects and deployment order](supabase/SUBMODULES_UPGRADE.md).
 
 ## Workspace usability
 
