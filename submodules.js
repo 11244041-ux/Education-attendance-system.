@@ -238,3 +238,31 @@ bindSave('request-form','request-message',async () => {
     p_note: el('request-note').value.trim() || null
   });
 });
+
+// People in Education: every identity the Portal linked, with names and translated roles.
+function renderPortalDirectory() {
+  const rows = Array.isArray(state.directory) ? state.directory : null;
+  el('portal-requests').hidden = !rows;
+  el('portal-directory-body').replaceChildren();
+  if (!rows) return;
+  // Name from the Education staff record, else the name the Portal sent with the access request.
+  const names = new Map((state.accessRequests || []).filter(row => row.display_label).map(row => [row.identity_id, row.display_label]));
+  for (const row of state.employees) if (row.auth_user_id && row.display_name && row.display_name !== 'Education staff') names.set(row.auth_user_id, row.display_name);
+  const order = row => [personName(names.get(row.identity_id)) === 'Name not sent by the Portal' ? 1 : 0, personName(names.get(row.identity_id))];
+  for (const row of [...rows].sort((a, b) => { const x = order(a), y = order(b); return x[0] - y[0] || x[1].localeCompare(y[1]); })) {
+    const name = personName(names.get(row.identity_id));
+    const held = state.userRoles.filter(role => role.auth_user_id === row.identity_id)
+      .map(role => role.submodule_code ? roleName(role.role) + ' · ' + submoduleName(role.submodule_code) : roleName(role.role));
+    // Roles in submodules this administrator does not run are not in userRoles; count them without naming them.
+    const hidden = Math.max(0, (row.roles || []).length - held.length);
+    const roles = held.length || hidden ? held.join(', ') + (hidden ? (held.length ? ', ' : '') + hidden + ' in other submodules' : '') : 'No role';
+    tableRow('portal-directory-body', [name, roles, row.identity_id], { label: 'Select', run: () => {
+      el('target-auth-user').value = row.identity_id;
+      el('role-action').value = 'grant';
+      if (typeof openEditor === 'function') openEditor('role-form'); else el('role-form').scrollIntoView({ block: 'center' });
+      el('assign-role').focus({ preventScroll: true });
+      message('role-message', 'Selected ' + name + '. Choose a role and save.');
+    } });
+  }
+  if (!rows.length) tableRow('portal-directory-body', ['No one yet.', '', '']);
+}

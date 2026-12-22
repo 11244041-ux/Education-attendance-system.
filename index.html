@@ -153,9 +153,9 @@
           <p id="request-message" class="message" role="status" aria-live="polite"></p>
         </form>
         <form id="role-form">
-          <label for="target-auth-user">Module Auth User ID</label>
+          <label for="target-auth-user">Education identity ID</label>
           <input id="target-auth-user" required pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}" placeholder="Existing Education account UUID">
-          <p class="muted">Use the verified account ID from the Education project. Portal identity mapping is managed separately.</p>
+          <p class="muted">Press Select on a person in "People in Education" below to fill this in.</p>
           <label for="assign-role">Education role</label><select id="assign-role" required></select>
           <div id="assign-submodule-field" hidden><label for="assign-submodule">Submodule</label><select id="assign-submodule"></select></div>
           <label for="role-action">Action</label><select id="role-action" data-static><option value="grant">Grant role</option><option value="revoke">Revoke role</option></select>
@@ -163,6 +163,11 @@
           <p id="role-message" class="message" role="status" aria-live="polite"></p>
         </form>
         <div class="scroll"><table><caption>Approved Education roles</caption><thead><tr><th scope="col">Name</th><th scope="col">Auth User ID</th><th scope="col">Role</th><th scope="col">Action</th></tr></thead><tbody id="user-roles-body"></tbody></table></div>
+        <div id="portal-requests" hidden>
+          <h3>People in Education</h3>
+          <p class="muted">Everyone the Portal has linked to Education. Press Select to give that person a role with the form above.</p>
+          <div class="scroll"><table><caption>People in Education</caption><thead><tr><th scope="col">Name</th><th scope="col">Education roles</th><th scope="col">Education identity ID</th><th scope="col">Action</th></tr></thead><tbody id="portal-directory-body"></tbody></table></div>
+        </div>
         <div class="scroll"><table><caption>Role change history</caption><thead><tr><th scope="col">Time (UTC)</th><th scope="col">Target Auth User ID</th><th scope="col">Role</th><th scope="col">Action</th><th scope="col">Authorized by / source</th></tr></thead><tbody id="role-audit-body"></tbody></table></div>
       </section>
       <section id="students-section" hidden>

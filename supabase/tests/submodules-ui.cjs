@@ -131,6 +131,14 @@ await page.selectOption('#request-submodule','VOCATIONAL');await axe(page,'acces
 await page.click('#request-form button[type=submit]');await saved(page);
 ok((await column(page,'access-requests-body',3)).includes('Approved · Fictional Admin'));
 ok((await page.locator('#user-roles-body tr',{hasText:'Fictional Newcomer'}).textContent()).includes('Teacher · Vocational Training'));
+ok((await column(page,'user-roles-body',3)).includes('Education staff'),'staff role shown by name');
+// People in Education: names and translated roles; Select fills the role form.
+ok((await page.locator('#portal-directory-body tr',{hasText:'Fictional Waiting'}).textContent()).includes('No role'),'pending person named from the request');
+ok((await column(page,'portal-directory-body',1)).includes('Fictional Newcomer'));
+eq(await page.locator('#portal-directory-body tr',{hasText:'Fictional Helper'}).locator('td').nth(1).textContent(),'Person in charge · Activities, Education staff');
+await page.locator('#portal-directory-body tr',{hasText:'Fictional Newcomer'}).getByRole('button',{name:'Select'}).click();
+eq(await page.locator('#target-auth-user').inputValue(),(await db.query(`select identity_id from education_private.access_requests where display_label='Fictional Newcomer'`)).rows[0].identity_id);
+ok((await page.locator('#role-message').textContent()).includes('Fictional Newcomer'));
 await review('Fictional Visitor');await page.selectOption('#request-decision','reject');ok(!await page.locator('#request-role').isVisible());
 await page.fill('#request-note','Not on the Education team');await page.click('#request-form button[type=submit]');await saved(page);
 ok((await column(page,'access-requests-body',3)).includes('Rejected · Fictional Admin'));
