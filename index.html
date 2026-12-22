@@ -5,15 +5,32 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="theme-color" content="#f2f6fa">
   <link rel="icon" href="assets/tcms-mark.webp" type="image/webp">
+  <meta name="tcms-release" content="fda6766656c6">
+  <script>
+  // GitHub Pages lets browsers reuse this page for up to 10 minutes. If a newer
+  // release is published, reload once from a new address so every file is fresh.
+  (function () {
+    var current = document.querySelector('meta[name="tcms-release"]').content;
+    if (!current || !window.fetch) return;
+    fetch('version.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (data) {
+      var latest = data && data.release;
+      if (!latest || latest === current) return;
+      var url = new URL(location.href);
+      if (url.searchParams.get('release') === latest) return; // already tried; never loop
+      url.searchParams.set('release', latest);
+      location.replace(url.toString());
+    }).catch(function () {});
+  })();
+  </script>
   <title>TCMS · Education and Vocational Training</title>
-  <link rel="stylesheet" href="styles.css?v=20261222-sub1">
-  <script src="preferences.js?v=20261222-sub1"></script>
-  <script src="i18n.js?v=20261222-sub1"></script>
-  <script src="app.js?v=20261222-sub1" defer></script>
-  <script src="catalog.js?v=20261222-sub1" defer></script>
-  <script src="submodules.js?v=20261222-sub1" defer></script>
-  <script src="workspace.js?v=20261222-sub1" defer></script>
-  <script src="integration/portal-frame.js?v=20261209-portal1" defer></script>
+  <link rel="stylesheet" href="styles.css?v=fda6766656c6">
+  <script src="preferences.js?v=fda6766656c6"></script>
+  <script src="i18n.js?v=fda6766656c6"></script>
+  <script src="app.js?v=fda6766656c6" defer></script>
+  <script src="catalog.js?v=fda6766656c6" defer></script>
+  <script src="submodules.js?v=fda6766656c6" defer></script>
+  <script src="workspace.js?v=fda6766656c6" defer></script>
+  <script src="integration/portal-frame.js?v=fda6766656c6" defer></script>
 </head>
 <body class="auth-view">
 <div class="auth-backdrop" aria-hidden="true">

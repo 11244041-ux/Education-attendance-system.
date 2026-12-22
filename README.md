@@ -16,6 +16,10 @@ python3 -m http.server 8000 --bind 127.0.0.1
 
 Open the local server in a browser. A direct visit displays instructions to open Education from the Main Portal. Use the mocked browser suites to test the handoff locally. An employee profile alone no longer grants entry. If the port is occupied, select another port. Apply migrations and assign roles using [TCMS upgrade steps](supabase/TCMS_UPGRADE.md).
 
+## Releasing web changes
+
+After changing any web file (HTML, CSS or JavaScript), run `node scripts/stamp-release.cjs` and commit the result. It gives each release its own file addresses and writes `version.json`. A browser that still holds an older page (GitHub Pages lets browsers keep it for up to 10 minutes) checks `version.json` and reloads once from a new address, so people see a release as soon as it is deployed. `node supabase/tests/release-refresh.cjs` fails if the stamp is out of date.
+
 ## Architecture
 
 `index.html`, `styles.css`, `app.js`, `catalog.js`, `submodules.js`, and `workspace.js` contain the UI, styles, and behavior. The browser uses Supabase Auth plus authenticated RPCs under `/rest/v1/rpc/`; it never requests database tables directly. The Python server only serves files; records are stored remotely. The old `training_sessions`/`attendance_records` records are not used or migrated.
