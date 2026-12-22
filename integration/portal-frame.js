@@ -28,23 +28,7 @@
  async function start(){
   const loaded=await window.educationPortal.setGateway(gateway);
   if(!loaded)return;
-  const access=await window.educationPortal.getAccess();
-  if(!access.roles?.includes('administrator'))return;
-  const form=document.querySelector('#role-form');
-  const label=document.querySelector('label[for="target-auth-user"]');if(label)label.textContent='Education identity ID';
-  const section=document.createElement('section');section.id='portal-requests';
-  const title=document.createElement('h3');title.textContent='Portal access requests';section.append(title);
-  const help=document.createElement('p');help.textContent='Choose an identity below, then grant or revoke its roles using the existing form. Permissions remain managed by Education.';section.append(help);
-  const button=document.createElement('button');button.type='button';button.textContent='Refresh Portal identities';section.append(button);
-  const list=document.createElement('ul');section.append(list);form.after(section);
-  async function refresh(){button.disabled=true;list.replaceChildren();try{
-   const rows=await gateway.request('education_portal_directory');
-   for(const row of rows){const li=document.createElement('li'),pick=document.createElement('button');pick.type='button';
-    pick.textContent=row.identity_id+' · '+(row.roles.join(', ')||'No roles');
-    pick.addEventListener('click',()=>{document.querySelector('#target-auth-user').value=row.identity_id;document.querySelector('#target-auth-user').focus();});li.append(pick);list.append(li);
-   }
-  }catch(error){list.textContent=error.message;}finally{button.disabled=false;}}
-  button.addEventListener('click',refresh);await refresh();
+  // The People in Education list is part of the application (submodules.js) since 22 Dec 2026.
  }
  start().catch(error=>{const message=document.querySelector('#portal-message');if(message)message.textContent=error.message;});
 })();
