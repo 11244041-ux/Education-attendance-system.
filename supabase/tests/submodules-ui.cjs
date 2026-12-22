@@ -131,6 +131,7 @@ await page.selectOption('#request-submodule','VOCATIONAL');await axe(page,'acces
 await page.click('#request-form button[type=submit]');await saved(page);
 ok((await column(page,'access-requests-body',3)).includes('Approved · Fictional Admin'));
 ok((await page.locator('#user-roles-body tr',{hasText:'Fictional Newcomer'}).textContent()).includes('Teacher · Vocational Training'));
+ok((await column(page,'user-roles-body',3)).includes('Education staff'),'staff role shown by name');
 await review('Fictional Visitor');await page.selectOption('#request-decision','reject');ok(!await page.locator('#request-role').isVisible());
 await page.fill('#request-note','Not on the Education team');await page.click('#request-form button[type=submit]');await saved(page);
 ok((await column(page,'access-requests-body',3)).includes('Rejected · Fictional Admin'));

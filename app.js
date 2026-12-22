@@ -310,7 +310,7 @@ function render() {
   choices('assign-role', state.roleCatalog.map(row => ({ id: row.code, label: row.label })), row => row.label, 'Choose role');
   updateRoleFields();
   el('user-roles-body').replaceChildren();
-  for (const row of state.userRoles) tableRow('user-roles-body', [row.display_name || 'Portal user', row.auth_user_id, row.submodule_code ? roleName(row.role) + ' · ' + submoduleName(row.submodule_code) : row.role], {
+  for (const row of state.userRoles) tableRow('user-roles-body', [row.display_name || 'Portal user', row.auth_user_id, row.submodule_code ? roleName(row.role) + ' · ' + submoduleName(row.submodule_code) : roleName(row.role)], {
     label: 'Revoke', run: () => {
       el('target-auth-user').value = row.auth_user_id;
       el('assign-role').value = row.role; updateRoleFields();
@@ -322,7 +322,7 @@ function render() {
   });
   el('role-audit-body').replaceChildren();
   for (const row of state.roleAudit) tableRow('role-audit-body', [row.occurred_at, row.target_auth_user_id,
-    row.submodule_code ? roleName(row.role) + ' · ' + submoduleName(row.submodule_code) : row.role, row.action, row.actor_auth_user_id || row.source]);
+    row.submodule_code ? roleName(row.role) + ' · ' + submoduleName(row.submodule_code) : roleName(row.role), row.action, row.actor_auth_user_id || row.source]);
   if (typeof renderAccessRequests === 'function') renderAccessRequests();
   renderCatalog();
   renderActivities();
