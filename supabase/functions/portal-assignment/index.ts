@@ -27,9 +27,10 @@ Deno.serve(async req=>{
   const call=async(name,args)=>{const result=await db.rpc(name,args);if(result.error)throw Error('Module refused assignment');return result.data;};
   let state;
   if(moduleCode==='education'){
-   // Creates an identity only. The existing Education administrator assigns roles.
-   const access=await call('education_portal_dispatch',{p_portal_user_id:target.user_id,p_rpc:'education_get_access',p_args:{}});
-   state=access?.allowed===true?'approved':'pending';
+   // Sends an access request. It grants nothing until an Education administrator approves it.
+   const request=await call('education_register_portal_request',{p_portal_user_id:target.user_id,
+    p_display_label:target.display_name||null,p_requested_by:user.id});
+   state=request?.status==='approved'?'approved':'pending';
   }else{
    const name=moduleCode==='foundation'?'ims_portal_access':'logistics_portal_dispatch';
    const payload={verified_email:target.email,verified_label:target.display_name||target.email,reason:'Assigned by Portal System Owner '+user.id};

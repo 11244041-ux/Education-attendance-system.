@@ -137,7 +137,21 @@
       </section>
       <section id="roles-section" hidden>
         <h2>Education access and roles</h2>
-        <p>Approve an existing Portal account for this module. Other modules' permissions are unchanged.</p>
+        <p>People added to Education in the TCMS Portal arrive here as requests. A pending request gives no access until an administrator approves it with a role. Other modules' permissions are unchanged.</p>
+        <div class="scroll"><table><caption>Access requests from the Portal</caption><thead><tr><th scope="col">Name</th><th scope="col">Requested (UTC)</th><th scope="col">Status</th><th scope="col">Action</th></tr></thead><tbody id="access-requests-body"></tbody></table></div>
+        <form id="request-form">
+          <input id="request-id" type="hidden">
+          <p id="request-person" class="muted">Choose Review on a pending request.</p>
+          <label for="request-decision">Decision</label><select id="request-decision" data-static><option value="approve">Approve</option><option value="reject">Reject</option></select>
+          <div id="request-role-fields">
+            <label for="request-role">Education role</label><select id="request-role"></select>
+            <div id="request-submodule-field" hidden><label for="request-submodule">Submodule</label><select id="request-submodule"></select></div>
+            <p class="muted">After approving a teacher, assign their location in Classes &amp; locations, then give them a class.</p>
+          </div>
+          <label for="request-note">Note (optional)</label><input id="request-note" maxlength="300">
+          <button type="submit">Save decision</button>
+          <p id="request-message" class="message" role="status" aria-live="polite"></p>
+        </form>
         <form id="role-form">
           <label for="target-auth-user">Module Auth User ID</label>
           <input id="target-auth-user" required pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}" placeholder="Existing Education account UUID">
